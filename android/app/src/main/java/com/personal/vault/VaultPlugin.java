@@ -49,9 +49,14 @@ public class VaultPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("exists", store().exists());
         r.put("unlocked", store().isUnlocked());
-        AutofillManager am = getContext().getSystemService(AutofillManager.class);
-        r.put("autofillEnabled", am != null && am.hasEnabledAutofillServices());
-        r.put("bioSupported", BioAuth.supported(getContext()));
+        boolean af = false, bs = false;
+        try {
+            AutofillManager am = getContext().getSystemService(AutofillManager.class);
+            af = am != null && am.hasEnabledAutofillServices();
+        } catch (Throwable ignored) { }
+        try { bs = BioAuth.supported(getContext()); } catch (Throwable ignored) { }
+        r.put("autofillEnabled", af);
+        r.put("bioSupported", bs);
         r.put("bioEnabled", BioAuth.enabled(getContext()));
         r.put("strictFill", VaultPrefs.strictFill(getContext()));
         r.put("phrase", VaultPrefs.phrase(getContext()));

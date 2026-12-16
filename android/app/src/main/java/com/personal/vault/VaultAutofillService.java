@@ -53,8 +53,8 @@ public class VaultAutofillService extends AutofillService {
                 return;
             }
             callback.onSuccess(buildResponse(this, p.usernameId, p.passwordId, p.webDomain, p.pkg));
-        } catch (Exception e) {
-            callback.onSuccess(null);
+        } catch (Throwable t) {
+            try { callback.onSuccess(null); } catch (Throwable ignored) { }
         }
     }
 
@@ -145,8 +145,8 @@ public class VaultAutofillService extends AutofillService {
                 notifyPending();
             }
             callback.onSuccess();
-        } catch (Exception e) {
-            callback.onFailure("save failed");
+        } catch (Throwable t) {
+            try { callback.onFailure("save failed"); } catch (Throwable ignored) { }
         }
     }
 

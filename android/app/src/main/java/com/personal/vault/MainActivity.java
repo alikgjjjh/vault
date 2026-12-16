@@ -1,11 +1,23 @@
 package com.personal.vault;
 
 import android.Manifest;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 import com.getcapacitor.BridgeActivity;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -14,10 +26,47 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         // منع لقطات الشاشة وإخفاء المحتوى في قائمة التطبيقات الأخيرة
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
-        // إشعار «احفظ الحساب الجديد» يحتاج إذناً في أندرويد 13+
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
-        }
+        askNotificationsOnce();
+        showCrashReportIfAny();
+    }
+
+    /** إشعار «احفظ الحساب الجديد» يحتاج إذناً في أندرويد 13+، نطلبه مرة واحدة فقط. */
+    private void askNotificationsOnce() {
+        try {
+            if (Build.VERSION.SDK_INT < 33) return;
+            SharedPreferences sp = getSharedPreferences("vault_prefs", Context.MODE_PRIVATE);
+            if (sp.getBoolean("asked_notif", false)) return;
+            sp.edit().putBoolean("asked_notif", true).apply();
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** لو انهار التطبيق في المرة السابقة نعرض السبب ليُنسخ ويُرسل للمطوّر. */
+    private void showCrashReportIfAny() {
+        try {
+            final File f = new File(getFilesDir(), VaultApp.CRASH_FILE);
+            if (!f.exists()) return;
+            final String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            TextView tv = new TextView(this);
+            tv.setText(text);
+            tv.setTextSize(11);
+            tv.setTypeface(Typeface.MONOSPACE);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(32, 24, 32, 24);
+            ScrollView sv = new ScrollView(this);
+            sv.addView(tv);
+            new AlertDialog.Builder(this)
+                    .setTitle("تقرير آخر انهيار")
+                    .setView(sv)
+                    .setPositiveButton("نسخ وإغلاق", (d, w) -> {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(ClipData.newPlainText("crash", text));
+                        f.delete();
+                    })
+                    .setNegativeButton("إغلاق", (d, w) -> f.delete())
+                    .show();
+        } catch (Throwable ignored) { }
     }
 }
