@@ -1,0 +1,6 @@
+{
+  "appId": "com.personal.vault",
+  "appName": "الخزنة",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

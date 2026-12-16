@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>الخزنة</title>
+<style>
+:root{
+  --bg:#0f131a; --card:#171d27; --card2:#1e2530; --line:#2a3342;
+  --text:#e8edf4; --mute:#93a0b3; --accent:#3aa376; --accent2:#2f7d5b;
+  --danger:#e5707a; --warn:#e0b252;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px}
+body{min-height:100vh;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
+.app{max-width:560px;margin:0 auto;padding-top:16px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 12px}
+p{color:var(--mute);line-height:1.7;margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;color:var(--mute);font-size:13px;margin:12px 0 6px}
+input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+textarea{min-height:80px;resize:vertical}
+.ltr{direction:ltr;text-align:left}
+button{font-family:inherit;font-size:16px;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;color:#fff;background:var(--accent2)}
+button.sec{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+button.danger{background:#7a2c34}
+button.ghost{background:transparent;color:var(--accent);padding:8px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row>.fit{flex:0 0 auto}
+.err{color:var(--danger);min-height:20px;font-size:14px;margin-top:8px}
+.ok{color:var(--accent)}
+.warnbox{background:#2b2512;border:1px solid #5a4a1c;color:#f0dca0;border-radius:12px;padding:12px;font-size:14px;line-height:1.7}
+.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;color:var(--text);font-size:14px;line-height:1.6}
+.check input{width:20px;height:20px;margin-top:2px;flex:0 0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.top .row{flex:0 0 auto}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+.avatar{width:40px;height:40px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-weight:700;color:var(--accent);flex:0 0 auto}
+.item .t{font-weight:600}
+.item .s{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.fab{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:20px;width:56px;height:56px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 6px 18px #0008}
+.meter{height:6px;border-radius:3px;background:var(--card2);margin-top:8px;overflow:hidden}
+.meter>i{display:block;height:100%;width:0;background:var(--danger);transition:.2s}
+.hidden{display:none!important}
+.pwshow{font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left;word-break:break-all;background:var(--card2);border-radius:10px;padding:12px}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+.tag{display:inline-block;font-size:12px;color:var(--mute);background:var(--card2);border-radius:6px;padding:2px 8px;margin-inline-end:6px}
+.status{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.status:last-child{border:0}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+// ---------- طبقة الاتصال بالجزء الأصلي ----------
+var native = null;
+try{
+  var C = window.Capacitor;
+  if (C && C.isNativePlatform && C.isNativePlatform()) native = C.registerPlugin ? C.registerPlugin('Vault') : (C.Plugins && C.Plugins.Vault);
+}catch(e){}
+var V = native || makeMock();
+
+// نسخة تجريبية داخل المتصفح فقط (لا تُستعمل على الجوال)
+function makeMock(){
+  var st={exists:false,unlocked:false,pw:null,entries:[]};
+  var wait=function(v){return new Promise(function(r){setTimeout(function(){r(v)},50)})};
+  var lockedErr=function(){return Promise.reject({message:'locked'})};
+  return {
+    status:function(){return wait({exists:st.exists,unlocked:st.unlocked,autofillEnabled:false})},
+    create:function(o){st.exists=true;st.unlocked=true;st.pw=o.password;return wait({})},
+    unlock:function(o){var ok=o.password===st.pw;st.unlocked=ok;return wait({ok:ok})},
+    lock:function(){st.unlocked=false;return wait({})},
+    list:function(){return st.unlocked?wait({entries:st.entries.slice()}):lockedErr()},
+    save:function(o){var e=o.entry;if(!e.id)e.id=String(Math.random());e.updated=Date.now();
+      var i=st.entries.findIndex(function(x){return x.id===e.id});if(i>=0)st.entries[i]=e;else st.entries.push(e);return wait(e)},
+    remove:function(o){st.entries=st.entries.filter(function(x){return x.id!==o.id});return wait({})},
+    changePassword:function(o){var ok=o.oldPassword===st.pw;if(ok)st.pw=o.newPassword;return wait({ok:ok})},
+    copySecret:function(){return wait({})},
+    openAutofillSettings:function(){return wait({})},
+    exportBackup:function(){return wait({})},
+    pickBackup:function(){return Promise.reject({message:'cancelled'})},
+    applyBackup:function(){return wait({ok:false})}
+  };
+}
+
+// ---------- أدوات ----------
+var $app=document.getElementById('app');
+function el(html){var d=document.createElement('div');d.innerHTML=html.trim();return d.firstChild}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function $(sel,root){return (root||$app).querySelector(sel)}
+var toastT;
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},1800)}
+function isLocked(e){return e&&(e.message==='locked'||e.code==='locked'||String(e)==='locked')}
+
+function strength(pw){
+  var s=0;
+  if(pw.length>=8)s++; if(pw.length>=12)s++; if(pw.length>=16)s++;
+  if(/[a-z]/.test(pw)&&/[A-Z]/.test(pw))s++;
+  if(/\d/.test(pw))s++;
+  if(/[^A-Za-z0-9]/.test(pw))s++;
+  if(/(.)\1\1/.test(pw)||/^(?:123|abc|qwe|pass)/i.test(pw))s--;
+  return Math.max(0,Math.min(6,s));
+}
+function meterHtml(){return '<div class="meter"><i id="mbar"></i></div><p id="mtxt" style="font-size:13px;margin:6px 0 0"></p>'}
+function updateMeter(pw){
+  var s=strength(pw),bar=$('#mbar'),txt=$('#mtxt');if(!bar)return;
+  var cols=['#e5707a','#e5707a','#e0b252','#e0b252','#3aa376','#3aa376','#3aa376'];
+  var names=['ضعيفة جداً','ضعيفة','مقبولة','متوسطة','جيدة','قوية','قوية جداً'];
+  bar.style.width=(s/6*100)+'%';bar.style.background=cols[s];txt.textContent=pw?names[s]:'';
+}
+
+function generate(len,opts){
+  var sets=[];
+  if(opts.lower)sets.push('abcdefghijkmnopqrstuvwxyz');
+  if(opts.upper)sets.push('ABCDEFGHJKLMNPQRSTUVWXYZ');
+  if(opts.digits)sets.push('23456789');
+  if(opts.symbols)sets.push('!@#$%^&*-_=+?');
+  if(!sets.length)sets=['abcdefghijkmnopqrstuvwxyz'];
+  var all=sets.join('');
+  function rnd(n){var a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n,x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n}
+  var out=sets.map(function(s){return s[rnd(s.length)]});
+  while(out.length<len)out.push(all[rnd(all.length)]);
+  for(var i=out.length-1;i>0;i--){var j=rnd(i+1);var t=out[i];out[i]=out[j];out[j]=t}
+  return out.join('');
+}
+
+// ---------- الحالة ----------
+var entries=[],query='',lockTimer=null;
+
+function startLockWatch(){
+  clearInterval(lockTimer);
+  lockTimer=setInterval(function(){
+    V.status().then(function(s){if(!s.unlocked)route()}).catch(function(){});
+  },10000);
+}
+
+function route(){
+  V.status().then(function(s){
+    if(!s.exists)return viewSetup();
+    if(!s.unlocked)return viewUnlock();
+    V.list().then(function(r){entries=r.entries||[];viewList()}).catch(function(e){if(isLocked(e))viewUnlock()});
+    startLockWatch();
+  });
+}
+
+// ---------- إنشاء الخزنة ----------
+function viewSetup(){
+  $app.innerHTML='';
+  $app.appendChild(el('<div>'
+   +'<h1>إنشاء الخزنة</h1><p>اختر كلمة رئيسية قوية. هي المفتاح الوحيد لكل أسرارك.</p>'
+   +'<div class="card">'
+   +'<label>الكلمة الرئيسية</label><input id="p1" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
+   +meterHtml()
+   +'<label>أعد كتابتها</label><input id="p2" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
+   +'<div class="warnbox" style="margin-top:14px">⚠️ لا توجد أي طريقة لاستعادة هذه الكلمة إن نسيتها، لأن لا أحد يملك نسخة منها، لا أنا ولا غيري. اكتبها على ورقة واحفظها في مكان آمن خارج الجوال.</div>'
+   +'<label class="check"><input type="checkbox" id="ack"><span>فهمت أن نسيان الكلمة يعني فقدان كل البيانات نهائياً، وأني حفظتها في مكان آمن.</span></label>'
+   +'<div class="err" id="err"></div>'
+   +'<button id="go" style="width:100%">إنشاء الخزنة</button>'
+   +'</div>'
+   +'<button class="sec" id="restore" style="width:100%">لدي نسخة احتياطية، استعادتها</button>'
+   +'</div>'));
+  $('#p1').addEventListener('input',function(){updateMeter(this.value)});
+  $('#go').onclick=function(){
+    var a=$('#p1').value,b=$('#p2').value,err=$('#err');
+    if(a.length<10)return err.textContent='الكلمة قصيرة، استعمل 10 أحرف على الأقل (والأفضل جملة طويلة).';
+    if(a!==b)return err.textContent='الكلمتان غير متطابقتين.';
+    if(!$('#ack').checked)return err.textContent='ضع علامة على الإقرار أولاً.';
+    this.disabled=true;err.textContent='';this.textContent='جاري التشفير...';
+    V.create({password:a}).then(function(){toast('تم إنشاء الخزنة');route()}).catch(function(){err.textContent='تعذّر إنشاء الخزنة.';$('#go').disabled=false;$('#go').textContent='إنشاء الخزنة'});
+  };
+  $('#restore').onclick=function(){restoreFlow()};
+}
+
+function restoreFlow(){
+  V.pickBackup().then(function(){
+    $app.innerHTML='';
+    $app.appendChild(el('<div><h1>استعادة نسخة</h1><div class="card"><p>اكتب الكلمة الرئيسية التي كانت وقت إنشاء النسخة.</p>'
+     +'<input id="rp" type="password" class="ltr" autocomplete="off"><div class="err" id="err"></div>'
+     +'<div class="row"><button id="rgo">استعادة</button><button class="sec" id="rback">رجوع</button></div></div></div>'));
+    $('#rback').onclick=route;
+    $('#rgo').onclick=function(){
+      var btn=this;btn.disabled=true;
+      V.applyBackup({password:$('#rp').value}).then(function(r){
+        if(r.ok){toast('تمت الاستعادة');route()}else{$('#err').textContent='الكلمة غير صحيحة أو الملف غير صالح.';btn.disabled=false}
+      });
+    };
+  }).catch(function(){});
+}
+
+// ---------- الفتح ----------
+function viewUnlock(){
+  $app.innerHTML='';
+  $app.appendChild(el('<div style="padding-top:12vh"><h1>الخزنة مقفلة 🔒</h1><p>اكتب الكلمة الرئيسية للفتح.</p>'
+   +'<div class="card"><input id="pw" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
+   +'<div class="err" id="err"></div><button id="go" style="width:100%">فتح</button></div></div>'));
+  var pw=$('#pw');pw.focus();
+  function go(){
+    var v=pw.value;if(!v)return;var b=$('#go');b.disabled=true;b.textContent='جاري الفتح...';$('#err').textContent='';
+    V.unlock({password:v}).then(function(r){
+      if(r.ok){pw.value='';route()}
+      else{$('#err').textContent='الكلمة غير صحيحة.';b.disabled=false;b.textContent='فتح';pw.select()}
+    });
+  }
+  $('#go').onclick=go;
+  pw.addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+}
+
+// ---------- القائمة ----------
+function viewList(){
+  $app.innerHTML='';
+  $app.appendChild(el('<div>'
+   +'<div class="top"><h1>كلماتي ('+entries.length+')</h1><div class="row">'
+   +'<button class="sec fit" id="gen" title="مولّد">🎲</button>'
+   +'<button class="sec fit" id="set" title="الإعدادات">⚙️</button>'
+   +'<button class="sec fit" id="lock" title="قفل">🔒</button></div></div>'
+   +'<input id="q" placeholder="ابحث..." value="'+esc(query)+'">'
+   +'<div id="list"></div>'
+   +'<button class="fab" id="add">+</button></div>'));
+  function draw(){
+    var q=query.trim().toLowerCase();
+    var items=entries.filter(function(e){return !q||[e.title,e.username,e.domain,e.pkg].join(' ').toLowerCase().indexOf(q)>=0})
+      .sort(function(a,b){return (a.title||'').localeCompare(b.title||'','ar')});
+    var box=$('#list');
+    if(!items.length){box.innerHTML='<div class="empty">'+(entries.length?'لا نتائج.':'لا توجد حسابات بعد.<br>اضغط + لإضافة أول حساب،<br>أو فعّل التعبئة التلقائية من الإعدادات ⚙️')+'</div>';return}
+    box.innerHTML=items.map(function(e){
+      var name=e.title||e.domain||e.pkg||'بدون اسم';
+      return '<div class="item" data-id="'+esc(e.id)+'"><div class="avatar">'+esc(name.trim().charAt(0).toUpperCase())+'</div>'
+        +'<div><div class="t">'+esc(name)+'</div><div class="s ltr">'+esc(e.username||'—')+'</div></div></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.item'),function(n){
+      n.onclick=function(){viewEntry(entries.find(function(e){return e.id===n.dataset.id}))};
+    });
+  }
+  draw();
+  $('#q').addEventListener('input',function(){query=this.value;draw()});
+  $('#add').onclick=function(){viewEdit(null)};
+  $('#gen').onclick=viewGenerator;
+  $('#set').onclick=viewSettings;
+  $('#lock').onclick=function(){V.lock().then(function(){entries=[];route()})};
+}
+
+// ---------- عرض سجل ----------
+function viewEntry(e){
+  var shown=false;
+  $app.innerHTML='';
+  $app.appendChild(el('<div>'
+   +'<div class="top"><button class="ghost" id="back">← رجوع</button><button class="sec" id="edit">تعديل</button></div>'
+   +'<h1>'+esc(e.title||e.domain||e.pkg||'بدون اسم')+'</h1>'
+   +'<div style="margin:6px 0">'+(e.domain?'<span class="tag">🌐 '+esc(e.domain)+'</span>':'')+(e.pkg?'<span class="tag">📱 '+esc(e.pkg)+'</span>':'')+'</div>'
+   +'<div class="card"><label>اسم المستخدم</label><div class="pwshow" id="u">'+esc(e.username||'—')+'</div>'
+   +'<div class="row" style="margin-top:8px"><button class="sec" id="cu">نسخ</button></div>'
+   +'<label>كلمة المرور</label><div class="pwshow" id="pw">••••••••••</div>'
+   +'<div class="row" style="margin-top:8px"><button class="sec" id="sh">إظهار</button><button class="sec" id="cp">نسخ (تُمسح بعد 30 ث)</button></div></div>'
+   +(e.notes?'<div class="card"><label>ملاحظات</label><div style="white-space:pre-wrap;line-height:1.7">'+esc(e.notes)+'</div></div>':'')
+   +'<button class="danger" id="del" style="width:100%;margin-top:12px">حذف</button></div>'));
+  $('#back').onclick=viewList;
+  $('#edit').onclick=function(){viewEdit(e)};
+  $('#sh').onclick=function(){shown=!shown;$('#pw').textContent=shown?e.password:'••••••••••';this.textContent=shown?'إخفاء':'إظهار'};
+  $('#cu').onclick=function(){V.copySecret({text:e.username||''}).then(function(){toast('تم نسخ اسم المستخدم')})};
+  $('#cp').onclick=function(){V.copySecret({text:e.password}).then(function(){toast('تم النسخ، تُمسح بعد 30 ثانية')})};
+  $('#del').onclick=function(){
+    if(!confirm('حذف هذا الحساب نهائياً؟'))return;
+    V.remove({id:e.id}).then(function(){toast('تم الحذف');route()}).catch(function(x){if(isLocked(x))route()});
+  };
+}
+
+// ---------- إضافة / تعديل ----------
+function viewEdit(e){
+  var n=!e;e=e||{id:'',title:'',username:'',password:'',domain:'',pkg:'',notes:''};
+  $app.innerHTML='';
+  $app.appendChild(el('<div>'
+   +'<div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>'+(n?'حساب جديد':'تعديل الحساب')+'</h1>'
+   +'<div class="card">'
+   +'<label>الاسم</label><input id="t" value="'+esc(e.title)+'" placeholder="مثال: مصرف الجمهورية">'
+   +'<label>اسم المستخدم / البريد</label><input id="u" class="ltr" autocapitalize="off" autocomplete="off" value="'+esc(e.username)+'">'
+   +'<label>كلمة المرور</label><div class="row"><input id="p" class="ltr" type="password" autocomplete="off" value="'+esc(e.password)+'"><button class="sec fit" id="sh">👁</button><button class="sec fit" id="gn">🎲</button></div>'
+   +meterHtml()
+   +'<label>الموقع (للتعبئة في المتصفح)</label><input id="d" class="ltr" autocapitalize="off" placeholder="example.com" value="'+esc(e.domain)+'">'
+   +'<label>اسم حزمة التطبيق (للتعبئة في التطبيقات، اختياري)</label><input id="k" class="ltr" autocapitalize="off" placeholder="com.bank.app" value="'+esc(e.pkg)+'">'
+   +'<p style="font-size:13px">عند حفظ الحساب تلقائياً من شاشة التسجيل، يُملأ الموقع أو الحزمة لك.</p>'
+   +'<label>ملاحظات</label><textarea id="n">'+esc(e.notes)+'</textarea>'
+   +'<div class="err" id="err"></div>'
+   +'<button id="save" style="width:100%">حفظ</button></div></div>'));
+  updateMeter(e.password);
+  $('#back').onclick=function(){n?viewList():viewEntry(e)};
+  $('#p').addEventListener('input',function(){updateMeter(this.value)});
+  $('#sh').onclick=function(){var p=$('#p');p.type=p.type==='password'?'text':'password'};
+  $('#gn').onclick=function(){var p=$('#p');p.value=generate(20,{lower:1,upper:1,digits:1,symbols:1});p.type='text';updateMeter(p.value)};
+  $('#save').onclick=function(){
+    var o={id:e.id,title:$('#t').value.trim(),username:$('#u').value.trim(),password:$('#p').value,
+      domain:$('#d').value.trim(),pkg:$('#k').value.trim(),notes:$('#n').value};
+    if(!o.title&&!o.domain&&!o.pkg)return $('#err').textContent='اكتب اسماً أو موقعاً.';
+    if(!o.password)return $('#err').textContent='كلمة المرور فارغة.';
+    this.disabled=true;
+    V.save({entry:o}).then(function(){toast('تم الحفظ');route()}).catch(function(x){
+      if(isLocked(x))return route();$('#err').textContent='تعذّر الحفظ.';$('#save').disabled=false});
+  };
+}
+
+// ---------- المولّد ----------
+function viewGenerator(){
+  var o={len:20,lower:1,upper:1,digits:1,symbols:1},cur='';
+  $app.innerHTML='';
+  $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>مولّد كلمات المرور</h1>'
+   +'<div class="card"><div class="pwshow" id="out"></div>'
+   +'<label>الطول: <b id="lv">20</b></label><input type="range" id="len" min="8" max="48" value="20">'
+   +'<div class="check"><input type="checkbox" id="c1" checked><span>أحرف كبيرة</span></div>'
+   +'<div class="check" style="margin:6px 0"><input type="checkbox" id="c2" checked><span>أرقام</span></div>'
+   +'<div class="check" style="margin:6px 0"><input type="checkbox" id="c3" checked><span>رموز</span></div>'
+   +'<div class="row" style="margin-top:12px"><button id="re">توليد</button><button class="sec" id="cp">نسخ</button></div></div></div>'));
+  function run(){o.upper=$('#c1').checked;o.digits=$('#c2').checked;o.symbols=$('#c3').checked;o.len=+$('#len').value;$('#lv').textContent=o.len;cur=generate(o.len,o);$('#out').textContent=cur}
+  ['#c1','#c2','#c3','#len'].forEach(function(s){$(s).addEventListener('input',run)});
+  $('#re').onclick=run;$('#back').onclick=viewList;
+  $('#cp').onclick=function(){V.copySecret({text:cur}).then(function(){toast('تم النسخ')})};
+  run();
+}
+
+// ---------- الإعدادات ----------
+function viewSettings(){
+  V.status().then(function(s){
+    $app.innerHTML='';
+    $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>الإعدادات</h1>'
+     +'<div class="card"><h2>التعبئة التلقائية</h2>'
+     +'<div class="status"><span>الحالة</span><b class="'+(s.autofillEnabled?'ok':'')+'" style="color:'+(s.autofillEnabled?'var(--accent)':'var(--warn)')+'">'+(s.autofillEnabled?'مفعّلة ✓':'غير مفعّلة')+'</b></div>'
+     +'<p>اختر «الخزنة» كخدمة التعبئة في إعدادات أندرويد لتظهر الاقتراحات في التطبيقات والمواقع.</p>'
+     +'<button id="af" style="width:100%">'+(s.autofillEnabled?'فتح إعدادات التعبئة':'تفعيل التعبئة التلقائية')+'</button></div>'
+     +'<div class="card"><h2>النسخ الاحتياطي</h2><p>النسخة مشفّرة بنفس كلمتك الرئيسية، فآمن أن تحفظها في Drive أو ترسلها لنفسك. احتفظ بنسختين في مكانين مختلفين.</p>'
+     +'<div class="row"><button id="ex">تصدير نسخة</button><button class="sec" id="im">استعادة</button></div>'
+     +'<div class="warnbox" style="margin-top:12px">الاستعادة تستبدل الخزنة الحالية بالكامل (وتبقى نسخة واحدة سابقة داخل التطبيق).</div></div>'
+     +'<div class="card"><h2>تغيير الكلمة الرئيسية</h2>'
+     +'<label>الكلمة الحالية</label><input id="o" type="password" class="ltr" autocomplete="off">'
+     +'<label>الكلمة الجديدة</label><input id="n1" type="password" class="ltr" autocomplete="off">'+meterHtml()
+     +'<label>أعد الجديدة</label><input id="n2" type="password" class="ltr" autocomplete="off">'
+     +'<div class="err" id="err"></div><button id="ch" style="width:100%">تغيير</button></div>'
+     +'<p style="text-align:center;font-size:13px">يقفل التطبيق نفسه بعد 5 دقائق بلا استعمال.</p></div>'));
+    $('#back').onclick=viewList;
+    $('#af').onclick=function(){V.openAutofillSettings()};
+    $('#ex').onclick=function(){V.exportBackup().catch(function(x){if(isLocked(x))route()})};
+    $('#im').onclick=function(){
+      if(!confirm('ستُستبدل الخزنة الحالية بالنسخة المختارة. متابعة؟'))return;
+      V.lock().then(function(){restoreFlow()});
+    };
+    $('#n1').addEventListener('input',function(){updateMeter(this.value)});
+    $('#ch').onclick=function(){
+      var a=$('#o').value,b=$('#n1').value,c=$('#n2').value,err=$('#err');err.className='err';
+      if(b.length<10)return err.textContent='الكلمة الجديدة قصيرة (10 أحرف على الأقل).';
+      if(b!==c)return err.textContent='الكلمتان الجديدتان غير متطابقتين.';
+      this.disabled=true;err.textContent='';
+      V.changePassword({oldPassword:a,newPassword:b}).then(function(r){
+        if(r.ok){toast('تم تغيير الكلمة');viewList()}else{err.textContent='الكلمة الحالية غير صحيحة.';$('#ch').disabled=false}
+      }).catch(function(x){if(isLocked(x))route();else{err.textContent='تعذّر التغيير.';$('#ch').disabled=false}});
+    };
+  });
+}
+
+route();
+})();
+</script>
+</body>
+</html>
