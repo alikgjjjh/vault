@@ -23,7 +23,9 @@ public class SaveActivity extends Activity {
 
     private void showUnlock() {
         root = UiKit.root(this);
+        root.addView(UiKit.logo(this));
         root.addView(UiKit.title(this, "افتح الخزنة لحفظ الحساب"));
+        root.addView(UiKit.phrase(this, VaultPrefs.phrase(this)));
         root.addView(UiKit.label(this, "الكلمة الرئيسية"));
         EditText pw = UiKit.input(this, true);
         root.addView(pw);
@@ -55,6 +57,7 @@ public class SaveActivity extends Activity {
 
     private void showSave() {
         root = UiKit.root(this);
+        root.addView(UiKit.logo(this));
         root.addView(UiKit.title(this, "حفظ حساب جديد"));
 
         String where = !PendingSave.domain.isEmpty() ? PendingSave.domain : PendingSave.pkg;

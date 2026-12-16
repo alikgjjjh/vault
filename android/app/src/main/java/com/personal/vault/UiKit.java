@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -36,6 +37,37 @@ final class UiKit {
         bg.setCornerRadius(dp(a, 16));
         l.setBackground(bg);
         return l;
+    }
+
+    static ImageView logo(Context c) {
+        ImageView v = new ImageView(c);
+        v.setImageResource(R.drawable.ic_logo);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 56), dp(c, 56));
+        lp.bottomMargin = dp(c, 8);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    /** عبارة الأمان التي اختارها المستخدم؛ تظهر فقط في الشاشات الحقيقية. */
+    static TextView phrase(Context c, String phrase) {
+        TextView v = new TextView(c);
+        if (phrase == null || phrase.isEmpty()) {
+            v.setVisibility(View.GONE);
+            return v;
+        }
+        v.setText("🔐 عبارتك السرية: " + phrase);
+        v.setTextColor(Color.parseColor("#7fd6a8"));
+        v.setTextSize(14);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#17261f"));
+        bg.setCornerRadius(dp(c, 10));
+        v.setBackground(bg);
+        int p = dp(c, 10);
+        v.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(c, 10);
+        v.setLayoutParams(lp);
+        return v;
     }
 
     static TextView title(Context c, String t) {

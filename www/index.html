@@ -12,7 +12,7 @@
   --danger:#e5707a; --warn:#e0b252;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px}
+html,body{margin:0;background:var(--bg) radial-gradient(1200px 500px at 50% -10%,#16302a 0%,transparent 60%) no-repeat;color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px}
 body{min-height:100vh;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
 .app{max-width:560px;margin:0 auto;padding-top:16px}
 h1{font-size:22px;margin:0 0 4px}
@@ -24,10 +24,11 @@ input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);c
 input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 textarea{min-height:80px;resize:vertical}
 .ltr{direction:ltr;text-align:left}
-button{font-family:inherit;font-size:16px;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;color:#fff;background:var(--accent2)}
-button.sec{background:var(--card2);border:1px solid var(--line);color:var(--text)}
-button.danger{background:#7a2c34}
-button.ghost{background:transparent;color:var(--accent);padding:8px}
+button{font-family:inherit;font-size:16px;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#38a275,#2b7a58);box-shadow:0 2px 8px #0005}
+button:active{transform:scale(.98)}
+button.sec{background:var(--card2);border:1px solid var(--line);color:var(--text);box-shadow:none}
+button.danger{background:#7a2c34;box-shadow:none}
+button.ghost{background:transparent;color:var(--accent);padding:8px;box-shadow:none}
 button:disabled{opacity:.5}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
@@ -40,7 +41,7 @@ button:disabled{opacity:.5}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .top .row{flex:0 0 auto}
 .item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
-.avatar{width:40px;height:40px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-weight:700;color:var(--accent);flex:0 0 auto}
+.avatar{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex:0 0 auto;font-size:18px}
 .item .t{font-weight:600}
 .item .s{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
 .fab{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:20px;width:56px;height:56px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 6px 18px #0008}
@@ -52,6 +53,15 @@ button:disabled{opacity:.5}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
 .tag{display:inline-block;font-size:12px;color:var(--mute);background:var(--card2);border-radius:6px;padding:2px 8px;margin-inline-end:6px}
+.logo{display:block;margin:0 auto 6px}
+.brand{text-align:center;margin:8px 0 14px}
+.brand h1{margin-top:4px}
+.phrase{background:#17261f;border:1px solid #25503f;color:#7fd6a8;border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0;text-align:center}
+.bigbtn{width:100%;min-height:52px;font-size:17px;font-weight:600}
+button.sec.bio{display:flex;align-items:center;justify-content:center;gap:8px}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
+.switch p{margin:2px 0 0;font-size:13px}
+.switch input{width:46px;height:26px;flex:0 0 auto;accent-color:var(--accent)}
 .status{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .status:last-child{border:0}
 </style>
@@ -74,11 +84,15 @@ var V = native || makeMock();
 
 // نسخة تجريبية داخل المتصفح فقط (لا تُستعمل على الجوال)
 function makeMock(){
-  var st={exists:false,unlocked:false,pw:null,entries:[]};
+  var st={exists:false,unlocked:false,pw:null,entries:[],strict:true,phrase:'',bio:false};
   var wait=function(v){return new Promise(function(r){setTimeout(function(){r(v)},50)})};
   var lockedErr=function(){return Promise.reject({message:'locked'})};
   return {
-    status:function(){return wait({exists:st.exists,unlocked:st.unlocked,autofillEnabled:false})},
+    status:function(){return wait({exists:st.exists,unlocked:st.unlocked,autofillEnabled:false,bioSupported:true,bioEnabled:st.bio,strictFill:st.strict,phrase:st.phrase})},
+    setPrefs:function(o){if('strictFill' in o)st.strict=o.strictFill;if('phrase' in o)st.phrase=o.phrase;return wait({})},
+    enableBiometric:function(){st.bio=true;return wait({ok:true})},
+    disableBiometric:function(){st.bio=false;return wait({})},
+    unlockBiometric:function(){st.unlocked=st.bio;return wait({ok:st.bio})},
     create:function(o){st.exists=true;st.unlocked=true;st.pw=o.password;return wait({})},
     unlock:function(o){var ok=o.password===st.pw;st.unlocked=ok;return wait({ok:ok})},
     lock:function(){st.unlocked=false;return wait({})},
@@ -96,6 +110,9 @@ function makeMock(){
 }
 
 // ---------- أدوات ----------
+var LOGO='<svg class="logo" width="72" height="72" viewBox="26 22 56 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M54 27 L76 35 V54 C76 68 66 77 54 82 C42 77 32 68 32 54 V35 Z" fill="#2F9468"/><path d="M54 27 L32 35 V54 C32 68 42 77 54 82 Z" fill="#3FB27E"/><circle cx="54" cy="50" r="6.5" fill="#0f131a"/><path d="M51 54 L57 54 L58.5 66 L49.5 66 Z" fill="#0f131a"/></svg>';
+function phraseHtml(p){return p?'<div class="phrase">🔐 عبارتك السرية: <b>'+esc(p)+'</b></div>':''}
+function hue(str){var h=0;for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))%360;return h}
 var $app=document.getElementById('app');
 function el(html){var d=document.createElement('div');d.innerHTML=html.trim();return d.firstChild}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -149,7 +166,7 @@ function startLockWatch(){
 function route(){
   V.status().then(function(s){
     if(!s.exists)return viewSetup();
-    if(!s.unlocked)return viewUnlock();
+    if(!s.unlocked)return viewUnlock(s);
     V.list().then(function(r){entries=r.entries||[];viewList()}).catch(function(e){if(isLocked(e))viewUnlock()});
     startLockWatch();
   });
@@ -159,11 +176,13 @@ function route(){
 function viewSetup(){
   $app.innerHTML='';
   $app.appendChild(el('<div>'
-   +'<h1>إنشاء الخزنة</h1><p>اختر كلمة رئيسية قوية. هي المفتاح الوحيد لكل أسرارك.</p>'
+   +'<div class="brand">'+LOGO+'<h1>الخزنة</h1><p>اختر كلمة رئيسية قوية. هي المفتاح الوحيد لكل أسرارك.</p></div>'
    +'<div class="card">'
    +'<label>الكلمة الرئيسية</label><input id="p1" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
    +meterHtml()
    +'<label>أعد كتابتها</label><input id="p2" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
+   +'<label>عبارة أمان (اختياري)</label><input id="ph" maxlength="40" placeholder="مثال: نخلة الجنوب">'
+   +'<p style="font-size:13px">كلمة أو جملة تختارها أنت، تظهر لك على شاشات فتح الخزنة الحقيقية فقط. لو فتحت شاشة تطلب كلمتك ولم تجد عبارتك عليها فلا تكتب شيئاً، فهي مزيفة.</p>'
    +'<div class="warnbox" style="margin-top:14px">⚠️ لا توجد أي طريقة لاستعادة هذه الكلمة إن نسيتها، لأن لا أحد يملك نسخة منها، لا أنا ولا غيري. اكتبها على ورقة واحفظها في مكان آمن خارج الجوال.</div>'
    +'<label class="check"><input type="checkbox" id="ack"><span>فهمت أن نسيان الكلمة يعني فقدان كل البيانات نهائياً، وأني حفظتها في مكان آمن.</span></label>'
    +'<div class="err" id="err"></div>'
@@ -178,7 +197,7 @@ function viewSetup(){
     if(a!==b)return err.textContent='الكلمتان غير متطابقتين.';
     if(!$('#ack').checked)return err.textContent='ضع علامة على الإقرار أولاً.';
     this.disabled=true;err.textContent='';this.textContent='جاري التشفير...';
-    V.create({password:a}).then(function(){toast('تم إنشاء الخزنة');route()}).catch(function(){err.textContent='تعذّر إنشاء الخزنة.';$('#go').disabled=false;$('#go').textContent='إنشاء الخزنة'});
+    V.create({password:a}).then(function(){return V.setPrefs({phrase:$('#ph')?$('#ph').value.trim():''})}).then(function(){toast('تم إنشاء الخزنة');route()}).catch(function(){err.textContent='تعذّر إنشاء الخزنة.';$('#go').disabled=false;$('#go').textContent='إنشاء الخزنة'});
   };
   $('#restore').onclick=function(){restoreFlow()};
 }
@@ -200,12 +219,16 @@ function restoreFlow(){
 }
 
 // ---------- الفتح ----------
-function viewUnlock(){
+function viewUnlock(st){
+  if(!st||typeof st.exists==='undefined')return V.status().then(viewUnlock);
   $app.innerHTML='';
-  $app.appendChild(el('<div style="padding-top:12vh"><h1>الخزنة مقفلة 🔒</h1><p>اكتب الكلمة الرئيسية للفتح.</p>'
-   +'<div class="card"><input id="pw" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
-   +'<div class="err" id="err"></div><button id="go" style="width:100%">فتح</button></div></div>'));
-  var pw=$('#pw');pw.focus();
+  $app.appendChild(el('<div style="padding-top:8vh"><div class="brand">'+LOGO+'<h1>الخزنة مقفلة</h1></div>'
+   +phraseHtml(st.phrase)
+   +'<div class="card"><input id="pw" type="password" class="ltr" autocomplete="off" autocapitalize="off" placeholder="الكلمة الرئيسية">'
+   +'<div class="err" id="err"></div><button id="go" class="bigbtn">فتح</button>'
+   +(st.bioEnabled&&st.bioSupported?'<button id="bio" class="sec bio bigbtn" style="margin-top:10px">🖐 فتح بالبصمة</button>':'')
+   +'</div></div>'));
+  var pw=$('#pw');
   function go(){
     var v=pw.value;if(!v)return;var b=$('#go');b.disabled=true;b.textContent='جاري الفتح...';$('#err').textContent='';
     V.unlock({password:v}).then(function(r){
@@ -213,7 +236,15 @@ function viewUnlock(){
       else{$('#err').textContent='الكلمة غير صحيحة.';b.disabled=false;b.textContent='فتح';pw.select()}
     });
   }
+  function bio(){
+    V.unlockBiometric().then(function(r){
+      if(r.ok)return route();
+      if(r.error==='stale'||r.error==='invalidated')$('#err').textContent='تغيّرت البصمات، افتح بالكلمة الرئيسية وأعد تفعيل البصمة.';
+    }).catch(function(){});
+  }
   $('#go').onclick=go;
+  if($('#bio')){$('#bio').onclick=bio;setTimeout(bio,250)}
+  else pw.focus();
   pw.addEventListener('keydown',function(e){if(e.key==='Enter')go()});
 }
 
@@ -221,7 +252,7 @@ function viewUnlock(){
 function viewList(){
   $app.innerHTML='';
   $app.appendChild(el('<div>'
-   +'<div class="top"><h1>كلماتي ('+entries.length+')</h1><div class="row">'
+   +'<div class="top"><h1 style="display:flex;align-items:center;gap:10px">'+LOGO.replace('width="72" height="72"','width="34" height="34"').replace('class="logo"','style="margin:0"')+'كلماتي ('+entries.length+')</h1><div class="row">'
    +'<button class="sec fit" id="gen" title="مولّد">🎲</button>'
    +'<button class="sec fit" id="set" title="الإعدادات">⚙️</button>'
    +'<button class="sec fit" id="lock" title="قفل">🔒</button></div></div>'
@@ -236,7 +267,7 @@ function viewList(){
     if(!items.length){box.innerHTML='<div class="empty">'+(entries.length?'لا نتائج.':'لا توجد حسابات بعد.<br>اضغط + لإضافة أول حساب،<br>أو فعّل التعبئة التلقائية من الإعدادات ⚙️')+'</div>';return}
     box.innerHTML=items.map(function(e){
       var name=e.title||e.domain||e.pkg||'بدون اسم';
-      return '<div class="item" data-id="'+esc(e.id)+'"><div class="avatar">'+esc(name.trim().charAt(0).toUpperCase())+'</div>'
+      return '<div class="item" data-id="'+esc(e.id)+'"><div class="avatar" style="background:hsl('+hue(name)+' 45% 36%)">'+esc(name.trim().charAt(0).toUpperCase())+'</div>'
         +'<div><div class="t">'+esc(name)+'</div><div class="s ltr">'+esc(e.username||'—')+'</div></div></div>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('.item'),function(n){
@@ -332,6 +363,10 @@ function viewSettings(){
   V.status().then(function(s){
     $app.innerHTML='';
     $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>الإعدادات</h1>'
+     +'<div class="card"><h2>الأمان</h2>'
+     +'<div class="switch"><div><b>تحقق عند كل تعبئة</b><p>لا تُملأ أي كلمة مرور قبل بصمتك أو كلمتك الرئيسية، حتى لو كان الجوال مفتوحاً. وتُقفل الخزنة بعدها مباشرة. موصى به بشدة، ويحميك لو سُرق الجوال وهو مفتوح.</p></div><input type="checkbox" id="strict"'+(s.strictFill?' checked':'')+'></div>'
+     +(s.bioSupported?'<div class="switch"><div><b>الفتح بالبصمة</b><p>تبقى الكلمة الرئيسية دائماً بديلاً. ولو أُضيفت بصمة جديدة للجوال تتعطل بصمة الخزنة تلقائياً.</p></div><input type="checkbox" id="bioSw"'+(s.bioEnabled?' checked':'')+'></div>':'<p>البصمة غير متاحة على هذا الجوال.</p>')
+     +'<label>عبارة الأمان</label><div class="row"><input id="phr" maxlength="40" value="'+esc(s.phrase)+'" placeholder="تظهر على شاشات الفتح الحقيقية"><button class="sec fit" id="phs">حفظ</button></div></div>'
      +'<div class="card"><h2>التعبئة التلقائية</h2>'
      +'<div class="status"><span>الحالة</span><b class="'+(s.autofillEnabled?'ok':'')+'" style="color:'+(s.autofillEnabled?'var(--accent)':'var(--warn)')+'">'+(s.autofillEnabled?'مفعّلة ✓':'غير مفعّلة')+'</b></div>'
      +'<p>اختر «الخزنة» كخدمة التعبئة في إعدادات أندرويد لتظهر الاقتراحات في التطبيقات والمواقع.</p>'
@@ -347,6 +382,18 @@ function viewSettings(){
      +'<p style="text-align:center;font-size:13px">يقفل التطبيق نفسه بعد 5 دقائق بلا استعمال.</p></div>'));
     $('#back').onclick=viewList;
     $('#af').onclick=function(){V.openAutofillSettings()};
+    $('#strict').onchange=function(){V.setPrefs({strictFill:this.checked}).then(function(){toast(s.strictFill===undefined?'':'تم')})};
+    $('#phs').onclick=function(){V.setPrefs({phrase:$('#phr').value.trim()}).then(function(){toast('تم حفظ العبارة')})};
+    var bsw=$('#bioSw');
+    if(bsw)bsw.onchange=function(){
+      var box=this;
+      if(box.checked){
+        V.enableBiometric().then(function(r){
+          if(r.ok)toast('تم تفعيل البصمة');
+          else{box.checked=false;toast('لم يتم التفعيل')}
+        }).catch(function(x){box.checked=false;if(isLocked(x))route()});
+      }else V.disableBiometric().then(function(){toast('أُوقفت البصمة')});
+    };
     $('#ex').onclick=function(){V.exportBackup().catch(function(x){if(isLocked(x))route()})};
     $('#im').onclick=function(){
       if(!confirm('ستُستبدل الخزنة الحالية بالنسخة المختارة. متابعة؟'))return;
@@ -359,7 +406,7 @@ function viewSettings(){
       if(b!==c)return err.textContent='الكلمتان الجديدتان غير متطابقتين.';
       this.disabled=true;err.textContent='';
       V.changePassword({oldPassword:a,newPassword:b}).then(function(r){
-        if(r.ok){toast('تم تغيير الكلمة');viewList()}else{err.textContent='الكلمة الحالية غير صحيحة.';$('#ch').disabled=false}
+        if(r.ok){toast('تم تغيير الكلمة، فعّل البصمة من جديد');viewList()}else{err.textContent='الكلمة الحالية غير صحيحة.';$('#ch').disabled=false}
       }).catch(function(x){if(isLocked(x))route();else{err.textContent='تعذّر التغيير.';$('#ch').disabled=false}});
     };
   });

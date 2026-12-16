@@ -47,7 +47,8 @@ public class VaultAutofillService extends AutofillService {
                 return;
             }
 
-            if (!store.isUnlocked()) {
+            // الوضع الصارم (الافتراضي): كل تعبئة تمرّ بشاشة التحقق، حتى لو كانت الخزنة مفتوحة
+            if (VaultPrefs.strictFill(this) || !store.isUnlocked()) {
                 callback.onSuccess(lockedResponse(this, p));
                 return;
             }
@@ -68,7 +69,7 @@ public class VaultAutofillService extends AutofillService {
         IntentSender sender = PendingIntent.getActivity(c, req, i,
                 PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender();
 
-        RemoteViews rv = presentation(c, "افتح الخزنة", "اضغط لإظهار الحسابات المحفوظة");
+        RemoteViews rv = presentation(c, "🔐 الخزنة", "اضغط وتحقق لإظهار الحسابات");
         FillResponse.Builder b = new FillResponse.Builder();
         b.setAuthentication(ids(p.usernameId, p.passwordId), sender, rv);
         SaveInfo si = saveInfo(p.usernameId, p.passwordId);

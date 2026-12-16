@@ -107,6 +107,30 @@ public final class VaultStore {
         }
     }
 
+    /** فتح بمفتاح جاهز (من البصمة). يرجع false لو المفتاح لا يطابق الخزنة. */
+    public synchronized boolean unlockWithKey(byte[] k) {
+        try {
+            JSONObject h = new JSONObject(readAll(file()));
+            byte[] s = Base64.decode(h.getString("salt"), Base64.NO_WRAP);
+            int it = h.getInt("iter");
+            List<Entry> list = decrypt(h, k);
+            lock();
+            salt = s;
+            iterations = it;
+            key = Arrays.copyOf(k, k.length);
+            entries.addAll(list);
+            touch();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public synchronized byte[] copyKey() {
+        requireUnlocked();
+        return Arrays.copyOf(key, key.length);
+    }
+
     // ---------- السجلات ----------
 
     public synchronized List<Entry> list() {

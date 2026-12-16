@@ -1,11 +1,13 @@
 package com.personal.vault;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
@@ -26,6 +28,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
 import java.io.FileOutputStream;
 
 @CapacitorPlugin(name = "Vault")
@@ -48,7 +51,69 @@ public class VaultPlugin extends Plugin {
         r.put("unlocked", store().isUnlocked());
         AutofillManager am = getContext().getSystemService(AutofillManager.class);
         r.put("autofillEnabled", am != null && am.hasEnabledAutofillServices());
+        r.put("bioSupported", BioAuth.supported(getContext()));
+        r.put("bioEnabled", BioAuth.enabled(getContext()));
+        r.put("strictFill", VaultPrefs.strictFill(getContext()));
+        r.put("phrase", VaultPrefs.phrase(getContext()));
         call.resolve(r);
+    }
+
+    /** إعدادات الأمان غير السرّية: الوضع الصارم وعبارة الأمان. */
+    @PluginMethod
+    public void setPrefs(PluginCall call) {
+        if (call.hasOption("strictFill")) VaultPrefs.setStrictFill(getContext(), Boolean.TRUE.equals(call.getBoolean("strictFill")));
+        if (call.hasOption("phrase")) VaultPrefs.setPhrase(getContext(), call.getString("phrase", ""));
+        call.resolve();
+    }
+
+    // ---------- البصمة ----------
+
+    @SuppressLint("NewApi")
+    @PluginMethod
+    public void enableBiometric(PluginCall call) {
+        if (!guard(call)) return;
+        if (Build.VERSION.SDK_INT < 30 || !BioAuth.supported(getContext())) { call.reject("unsupported"); return; }
+        final byte[] k;
+        try {
+            k = store().copyKey();
+        } catch (Exception e) {
+            call.reject("locked", "locked");
+            return;
+        }
+        getActivity().runOnUiThread(() -> BioAuth.enable(getActivity(), k, (ok, key, err) -> {
+            Arrays.fill(k, (byte) 0);
+            JSObject r = new JSObject();
+            r.put("ok", ok);
+            if (!ok) r.put("error", err);
+            call.resolve(r);
+        }));
+    }
+
+    @PluginMethod
+    public void disableBiometric(PluginCall call) {
+        BioAuth.disable(getContext());
+        call.resolve();
+    }
+
+    @SuppressLint("NewApi")
+    @PluginMethod
+    public void unlockBiometric(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 30 || !BioAuth.supported(getContext()) || !BioAuth.enabled(getContext())) {
+            call.reject("unsupported");
+            return;
+        }
+        getActivity().runOnUiThread(() -> BioAuth.unlock(getActivity(), (good, key, err) -> {
+            boolean opened = false;
+            if (good && key != null) {
+                opened = store().unlockWithKey(key);
+                Arrays.fill(key, (byte) 0);
+                if (!opened) BioAuth.disable(getContext());
+            }
+            JSObject r = new JSObject();
+            r.put("ok", opened);
+            if (!opened) r.put("error", good ? "stale" : err);
+            call.resolve(r);
+        }));
     }
 
     @PluginMethod
@@ -131,6 +196,7 @@ public class VaultPlugin extends Plugin {
         new Thread(() -> {
             try {
                 boolean ok = store().changePassword(oldPw, newPw);
+                if (ok) BioAuth.disable(getContext()); // المفتاح تغيّر، تُفعَّل البصمة من جديد
                 JSObject r = new JSObject();
                 r.put("ok", ok);
                 call.resolve(r);
@@ -231,6 +297,7 @@ public class VaultPlugin extends Plugin {
         new Thread(() -> {
             File f = new File(getContext().getCacheDir(), "pending-restore.json");
             boolean ok = f.exists() && store().restore(f, pw);
+            if (ok) BioAuth.disable(getContext());
             f.delete();
             JSObject r = new JSObject();
             r.put("ok", ok);
