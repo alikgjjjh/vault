@@ -49,7 +49,11 @@ public class SaveActivity extends Activity {
                 boolean good = VaultStore.get(this).unlock(p);
                 runOnUiThread(() -> {
                     if (good) showSave();
-                    else { ok.setEnabled(true); msg.setText("الكلمة غير صحيحة"); }
+                    else {
+                        ok.setEnabled(true);
+                        long w = VaultStore.get(this).throttleWaitMs();
+                        msg.setText(w > 0 ? "محاولات كثيرة، انتظر " + (w / 1000 + 1) + " ثانية" : "الكلمة غير صحيحة");
+                    }
                 });
             }).start();
         });

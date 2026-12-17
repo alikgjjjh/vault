@@ -30,6 +30,19 @@ final class VaultPrefs {
 
     static void setRevealAuth(Context c, boolean v) { sp(c).edit().putBoolean("reveal_auth", v).apply(); }
 
+    /** مدة مسح الحافظة بعد نسخ سر (بالثواني). */
+    static int clipSec(Context c) { return sp(c).getInt("clip_sec", 30); }
+
+    static void setClipSec(Context c, int s) {
+        if (s != 15 && s != 30 && s != 60 && s != 120) s = 30;
+        sp(c).edit().putInt("clip_sec", s).apply();
+    }
+
+    /** وقت آخر نسخة احتياطية صُدّرت أو استُعيدت (0 = لم تُعمل بعد). */
+    static long lastBackup(Context c) { return sp(c).getLong("last_backup", 0L); }
+
+    static void markBackup(Context c) { sp(c).edit().putLong("last_backup", System.currentTimeMillis()).apply(); }
+
     /** بعد كم ثانية من مغادرة التطبيق تُقفل الخزنة (0 = فوراً). */
     static int lockAfterSec(Context c) { return sp(c).getInt("lock_after", 60); }
 

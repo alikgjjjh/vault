@@ -77,6 +77,9 @@ public class VaultPlugin extends Plugin {
         r.put("lockAfter", VaultPrefs.lockAfterSec(getContext()));
         r.put("strictFill", VaultPrefs.strictFill(getContext()));
         r.put("phrase", VaultPrefs.phrase(getContext()));
+        r.put("clipSec", VaultPrefs.clipSec(getContext()));
+        r.put("lastBackup", VaultPrefs.lastBackup(getContext()));
+        r.put("throttleWait", (int) (store().throttleWaitMs() / 1000L));
         call.resolve(r);
     }
 
@@ -87,6 +90,7 @@ public class VaultPlugin extends Plugin {
         if (call.hasOption("revealAuth")) VaultPrefs.setRevealAuth(getContext(), Boolean.TRUE.equals(call.getBoolean("revealAuth")));
         if (call.hasOption("lockAfter")) VaultPrefs.setLockAfterSec(getContext(), call.getInt("lockAfter", 60));
         if (call.hasOption("phrase")) VaultPrefs.setPhrase(getContext(), call.getString("phrase", ""));
+        if (call.hasOption("clipSec")) VaultPrefs.setClipSec(getContext(), call.getInt("clipSec", 30));
         call.resolve();
     }
 
@@ -162,6 +166,8 @@ public class VaultPlugin extends Plugin {
             boolean ok = store().unlock(pw);
             JSObject r = new JSObject();
             r.put("ok", ok);
+            int wait = (int) (store().throttleWaitMs() / 1000L);
+            if (!ok && wait > 0) { r.put("throttled", true); r.put("wait", wait + 1); }
             call.resolve(r);
         }).start();
     }
@@ -265,6 +271,8 @@ public class VaultPlugin extends Plugin {
             if (ok) store().markAuth();
             JSObject r = new JSObject();
             r.put("ok", ok);
+            int wait = (int) (store().throttleWaitMs() / 1000L);
+            if (!ok && wait > 0) { r.put("throttled", true); r.put("wait", wait + 1); }
             call.resolve(r);
         }).start();
     }
@@ -335,7 +343,7 @@ public class VaultPlugin extends Plugin {
         }).start();
     }
 
-    /** نسخ سر إلى الحافظة، تُمسح بعد 30 ثانية. */
+    /** نسخ سر إلى الحافظة، تُمسح بعد المدة المختارة في الإعدادات (الافتراضي 30 ثانية). */
     @PluginMethod
     public void copySecret(PluginCall call) {
         String text = call.getString("text", "");
@@ -345,6 +353,7 @@ public class VaultPlugin extends Plugin {
         extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
         clip.getDescription().setExtras(extras);
         cm.setPrimaryClip(clip);
+        final long clearMs = VaultPrefs.clipSec(getContext()) * 1000L;
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 ClipData cur = cm.getPrimaryClip();
@@ -352,7 +361,7 @@ public class VaultPlugin extends Plugin {
                     cm.clearPrimaryClip();
                 }
             } catch (Exception ignored) { }
-        }, 30_000);
+        }, clearMs);
         call.resolve();
     }
 
@@ -382,6 +391,7 @@ public class VaultPlugin extends Plugin {
             send.putExtra(Intent.EXTRA_STREAM, uri);
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             getActivity().startActivity(Intent.createChooser(send, "حفظ النسخة الاحتياطية المشفّرة"));
+            VaultPrefs.markBackup(getContext());
             call.resolve();
         } catch (Exception e) {
             call.reject("export_failed");
@@ -419,6 +429,41 @@ public class VaultPlugin extends Plugin {
         }
     }
 
+    /** يختار ملفاً نصياً (CSV) ويعيد محتواه للواجهة فقط، دون حفظه في أي مكان. */
+    @PluginMethod
+    public void pickText(PluginCall call) {
+        if (!guard(call)) return;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(call, i, "pickTextResult");
+    }
+
+    @ActivityCallback
+    private void pickTextResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("cancelled");
+            return;
+        }
+        try (InputStream in = getContext().getContentResolver().openInputStream(result.getData().getData())) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            long total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 5L * 1024 * 1024) throw new java.io.IOException("too big");
+                out.write(buf, 0, n);
+            }
+            JSObject r = new JSObject();
+            r.put("text", new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("read_failed");
+        }
+    }
+
     @PluginMethod
     public void applyBackup(PluginCall call) {
         String pw = call.getString("password");
@@ -426,7 +471,7 @@ public class VaultPlugin extends Plugin {
         new Thread(() -> {
             File f = new File(getContext().getCacheDir(), "pending-restore.json");
             boolean ok = f.exists() && store().restore(f, pw);
-            if (ok) BioAuth.disable(getContext());
+            if (ok) { BioAuth.disable(getContext()); VaultPrefs.markBackup(getContext()); }
             f.delete();
             JSObject r = new JSObject();
             r.put("ok", ok);

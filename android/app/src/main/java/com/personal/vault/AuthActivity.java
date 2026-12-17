@@ -95,7 +95,8 @@ public class AuthActivity extends Activity {
             runOnUiThread(() -> {
                 if (!good) {
                     ok.setEnabled(true);
-                    msg.setText("الكلمة غير صحيحة");
+                    long w = VaultStore.get(this).throttleWaitMs();
+                    msg.setText(w > 0 ? "محاولات كثيرة، انتظر " + (w / 1000 + 1) + " ثانية" : "الكلمة غير صحيحة");
                     return;
                 }
                 pw.setText("");

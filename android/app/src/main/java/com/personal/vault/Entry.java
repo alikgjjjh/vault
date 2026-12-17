@@ -19,6 +19,7 @@ public class Entry {
     public boolean fav;
     public String folder = "";               // مجلد اختياري للتنظيم
     public long deleted;                     // 0 = نشط، وإلا وقت النقل إلى السلة
+    public JSONArray history = new JSONArray(); // كلمات مرور سابقة [{password, at}]
     public JSONArray fields = new JSONArray(); // [{label, value, hidden}]
     public long updated;
 
@@ -42,6 +43,7 @@ public class Entry {
         o.put("fav", fav);
         o.put("folder", folder);
         o.put("deleted", deleted);
+        o.put("history", history);
         o.put("fields", fields);
         o.put("updated", updated);
         return o;
@@ -80,6 +82,22 @@ public class Entry {
         return out;
     }
 
+    private static JSONArray cleanHistory(JSONArray in) {
+        JSONArray out = new JSONArray();
+        if (in == null) return out;
+        for (int i = 0; i < in.length() && out.length() < 10; i++) {
+            JSONObject h = in.optJSONObject(i);
+            if (h == null) continue;
+            try {
+                JSONObject c = new JSONObject();
+                c.put("password", h.optString("password", ""));
+                c.put("at", h.optLong("at", 0L));
+                out.put(c);
+            } catch (JSONException ignored) { }
+        }
+        return out;
+    }
+
     public static Entry fromJson(JSONObject o) {
         Entry e = new Entry();
         e.id = o.optString("id", UUID.randomUUID().toString());
@@ -96,6 +114,7 @@ public class Entry {
         e.folder = fo.length() > 40 ? fo.substring(0, 40) : fo;
         e.deleted = Math.max(0L, o.optLong("deleted", 0L));
         e.fields = cleanFields(o.optJSONArray("fields"));
+        e.history = cleanHistory(o.optJSONArray("history"));
         e.updated = o.optLong("updated", System.currentTimeMillis());
         return e;
     }

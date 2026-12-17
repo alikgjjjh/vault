@@ -55,6 +55,30 @@ public final class VaultStore {
 
     private VaultStore(Context ctx) { this.ctx = ctx; }
 
+    // ---------- تأخير بعد المحاولات الخاطئة ----------
+    private android.content.SharedPreferences tsp() {
+        return ctx.getSharedPreferences("vault_throttle", Context.MODE_PRIVATE);
+    }
+
+    /** كم بقي من الانتظار (بالملّي ثانية) قبل السماح بمحاولة كلمة رئيسية جديدة. */
+    public synchronized long throttleWaitMs() {
+        long w = tsp().getLong("until", 0L) - System.currentTimeMillis();
+        return w > 0 ? w : 0;
+    }
+
+    private void noteFail() {
+        android.content.SharedPreferences sp = tsp();
+        int n = sp.getInt("fails", 0) + 1;
+        long until = 0L;
+        if (n >= 5) {
+            long sec = Math.min(3600L, 30L << Math.min(n - 5, 7));
+            until = System.currentTimeMillis() + sec * 1000L;
+        }
+        sp.edit().putInt("fails", n).putLong("until", until).apply();
+    }
+
+    private void noteOk() { tsp().edit().clear().apply(); }
+
     private File file() { return new File(ctx.getFilesDir(), FILE); }
     private File bak() { return new File(ctx.getFilesDir(), BAK); }
 
@@ -84,10 +108,12 @@ public final class VaultStore {
 
     public synchronized boolean verifyPassword(String pw) {
         if (key == null) return false;
+        if (throttleWaitMs() > 0) return false;
         try {
             byte[] d = derive(pw, salt, iterations);
             boolean ok = java.security.MessageDigest.isEqual(d, key);
             Arrays.fill(d, (byte) 0);
+            if (ok) noteOk(); else noteFail();
             return ok;
         } catch (Exception e) {
             return false;
@@ -123,6 +149,7 @@ public final class VaultStore {
     }
 
     public synchronized boolean unlock(String password) {
+        if (throttleWaitMs() > 0) return false;
         try {
             JSONObject h = new JSONObject(readAll(file()));
             byte[] s = Base64.decode(h.getString("salt"), Base64.NO_WRAP);
@@ -136,8 +163,10 @@ public final class VaultStore {
             entries.addAll(list);
             touch();
             markAuth();
+            noteOk();
             return true;
         } catch (Exception e) {
+            noteFail();
             return false;
         }
     }
@@ -245,6 +274,7 @@ public final class VaultStore {
             if (file().exists()) copy(file(), bak());
             copy(backup, file());
             lock();
+            noteOk(); // كلمة النسخة صحيحة أصلاً، فلا نحجب الفتح بسبب محاولات سابقة
             return unlock(password);
         } catch (Exception e) {
             return false;
