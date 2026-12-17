@@ -17,6 +17,14 @@ android {
         }
     }
     signingConfigs {
+        // مفتاح تجريبي ثابت (غير سرّي عمداً) كي تتحدّث نسخ debug فوق بعضها بدل أن يولّد كل بناء مفتاحاً جديداً.
+        // للاستعمال الحقيقي استعمل إصدار release الموقّع بمفتاحك الخاص.
+        debug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
         // مفتاح التوقيع الثابت يأتي من أسرار GitHub (انظر README). بدونه لا يُبنى إصدار release.
         if (System.getenv("KEYSTORE_PATH")) {
             release {
