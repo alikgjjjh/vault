@@ -4,84 +4,126 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f131a">
 <title>الخزنة</title>
 <style>
 :root{
-  --bg:#0f131a; --card:#171d27; --card2:#1e2530; --line:#2a3342;
-  --text:#e8edf4; --mute:#93a0b3; --accent:#3aa376; --accent2:#2f7d5b;
-  --danger:#e5707a; --warn:#e0b252;
+  --bg:#0f131a; --s1:#151b25; --s2:#1b2330; --s3:#232d3c; --line:#273243; --line2:#34425a;
+  --text:#eaf0f7; --mute:#8d9aae; --accent:#3fcf8e; --accent2:#1f9d6c; --ink:#04241a;
+  --danger:#ff7b86; --warn:#f1c363; --violet:#a78bfa; --sky:#5bb8ff; --amber:#f1b24a;
+  --r:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg) radial-gradient(1200px 500px at 50% -10%,#16302a 0%,transparent 60%) no-repeat;color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px}
-body{min-height:100vh;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
-.app{max-width:560px;margin:0 auto;padding-top:16px}
-h1{font-size:22px;margin:0 0 4px}
-h2{font-size:18px;margin:0 0 12px}
-p{color:var(--mute);line-height:1.7;margin:6px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
-label{display:block;color:var(--mute);font-size:13px;margin:12px 0 6px}
-input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
-input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
-textarea{min-height:80px;resize:vertical}
+html,body{margin:0;color:var(--text);font-family:"Noto Sans Arabic","Segoe UI",system-ui,Tahoma,Arial,sans-serif;font-size:16px;background-color:var(--bg)}
+body{min-height:100vh;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 28px);
+  background:radial-gradient(900px 420px at 80% -8%,#1a3d33 0%,transparent 60%),radial-gradient(700px 360px at 0% 10%,#1b2a4a55 0%,transparent 60%),var(--bg);background-attachment:fixed}
+.app{max-width:560px;margin:0 auto;padding-top:18px}
+#app>div{animation:rise .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 #3fcf8e33,0 10px 40px #3fcf8e22}50%{box-shadow:0 0 0 14px #3fcf8e00,0 10px 50px #3fcf8e33}}
+h1{font-size:23px;margin:0 0 4px;font-weight:800;letter-spacing:-.2px}
+h2{font-size:15px;margin:0 0 12px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:8px}
+p{color:var(--mute);line-height:1.75;margin:6px 0;font-size:14.5px}
+.i{flex:0 0 auto;vertical-align:middle}
+.card{background:linear-gradient(180deg,var(--s1),#121821);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0006}
+label{display:block;color:var(--mute);font-size:13px;margin:14px 0 7px;font-weight:600}
+input,textarea,select{width:100%;background:var(--s2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:#5f6c80}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px #3fcf8e22}
+textarea{min-height:80px;resize:vertical;line-height:1.7}
 .ltr{direction:ltr;text-align:left}
-button{font-family:inherit;font-size:16px;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#38a275,#2b7a58);box-shadow:0 2px 8px #0005}
-button:active{transform:scale(.98)}
-button.sec{background:var(--card2);border:1px solid var(--line);color:var(--text);box-shadow:none}
-button.danger{background:#7a2c34;box-shadow:none}
-button.ghost{background:transparent;color:var(--accent);padding:8px;box-shadow:none}
+button{font-family:inherit;font-size:16px;font-weight:700;border:0;border-radius:14px;padding:13px 18px;cursor:pointer;color:var(--ink);background:linear-gradient(135deg,#46d99a,#1f9d6c);box-shadow:0 6px 18px #1f9d6c40,inset 0 1px 0 #ffffff30;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,filter .12s}
+button:active{transform:scale(.97);filter:brightness(.95)}
+button.sec{background:var(--s2);border:1px solid var(--line);color:var(--text);box-shadow:none;font-weight:600}
+button.danger{background:linear-gradient(135deg,#a8323f,#7f2230);color:#fff;box-shadow:none}
+button.ghost{background:transparent;color:var(--accent);padding:8px 4px;box-shadow:none;font-weight:600}
 button:disabled{opacity:.5}
+.ib{width:44px;height:44px;padding:0;border-radius:14px;flex:0 0 auto}
+.ib.sm{width:38px;height:38px;border-radius:12px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
-.row>.fit{flex:0 0 auto}
+.row>.fit,.row>.ib{flex:0 0 auto}
 .err{color:var(--danger);min-height:20px;font-size:14px;margin-top:8px}
 .ok{color:var(--accent)}
-.warnbox{background:#2b2512;border:1px solid #5a4a1c;color:#f0dca0;border-radius:12px;padding:12px;font-size:14px;line-height:1.7}
-.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;color:var(--text);font-size:14px;line-height:1.6}
-.check input{width:20px;height:20px;margin-top:2px;flex:0 0 auto}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.warnbox{background:#2a2411;border:1px solid #5e4c1b;color:#f4dfa4;border-radius:14px;padding:13px 14px;font-size:14px;line-height:1.75;display:flex;gap:10px;align-items:flex-start}
+.warnbox .i{margin-top:3px;color:var(--warn)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;color:var(--text);font-size:14px;line-height:1.7;font-weight:500}
+.check input{width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:var(--accent)}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
 .top .row{flex:0 0 auto}
-.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
-.avatar{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex:0 0 auto;font-size:18px}
-.item .t{font-weight:600}
-.item .s{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
-.fab{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:20px;width:56px;height:56px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 6px 18px #0008}
-.meter{height:6px;border-radius:3px;background:var(--card2);margin-top:8px;overflow:hidden}
-.meter>i{display:block;height:100%;width:0;background:var(--danger);transition:.2s}
+.hd{display:flex;align-items:center;gap:12px}
+.hd h1{margin:0}
+.hd .sub{color:var(--mute);font-size:13px;margin-top:2px}
+.search{position:relative;margin:8px 0 4px}
+.search .i{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.search input{padding-inline-start:44px;background:var(--s1)}
+.item{display:flex;gap:13px;align-items:center;background:linear-gradient(180deg,var(--s1),#131922);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:9px 0;cursor:pointer;transition:transform .12s,border-color .15s;animation:pop .3s both}
+.item:active{transform:scale(.985);border-color:var(--line2)}
+.avatar{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 auto;font-size:19px;box-shadow:inset 0 1px 0 #ffffff30,0 6px 14px #0005}
+.avatar.big{width:60px;height:60px;border-radius:19px;font-size:24px}
+.av-note{background:linear-gradient(135deg,#f6bf5c,#c9842a)}
+.av-secret{background:linear-gradient(135deg,#b69cff,#6d4bd1)}
+.av-card{background:linear-gradient(135deg,#6cc4ff,#2f78d1)}
+.item .t{font-weight:700;display:flex;align-items:center;gap:6px}
+.item .t .i{color:var(--warn)}
+.item .s{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56vw;margin-top:2px}
+.item .chev{margin-inline-start:auto;color:var(--line2)}
+.fab{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 22px);left:22px;width:62px;height:62px;border-radius:22px;padding:0;box-shadow:0 12px 28px #1f9d6c66,0 2px 0 #ffffff30 inset}
+.meter{height:6px;border-radius:3px;background:var(--s3);margin-top:10px;overflow:hidden}
+.meter>i{display:block;height:100%;width:0;background:var(--danger);transition:.25s;border-radius:3px}
 .hidden{display:none!important}
-.pwshow{font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left;word-break:break-all;background:var(--card2);border-radius:10px;padding:12px}
-.empty{text-align:center;color:var(--mute);padding:40px 0}
-.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
-.toast.on{opacity:1}
-.tag{display:inline-block;font-size:12px;color:var(--mute);background:var(--card2);border-radius:6px;padding:2px 8px;margin-inline-end:6px}
-.logo{display:block;margin:0 auto 6px}
-.brand{text-align:center;margin:8px 0 14px}
-.brand h1{margin-top:4px}
-.phrase{background:#17261f;border:1px solid #25503f;color:#7fd6a8;border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0;text-align:center}
-.bigbtn{width:100%;min-height:52px;font-size:17px;font-weight:600}
-button.sec.bio{display:flex;align-items:center;justify-content:center;gap:8px}
-.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
-.switch p{margin:2px 0 0;font-size:13px}
-.switch input{width:46px;height:26px;flex:0 0 auto;accent-color:var(--accent)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.pwshow{font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left;word-break:break-all;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;flex:1;min-width:0;font-size:15.5px}
+.empty{text-align:center;color:var(--mute);padding:54px 10px;line-height:1.9}
+.empty .ring{width:84px;height:84px;margin:0 auto 14px;border-radius:28px;display:grid;place-items:center;background:var(--s1);border:1px dashed var(--line2);color:var(--accent)}
+.toast{position:fixed;bottom:96px;left:50%;transform:translate(-50%,12px);background:#0b0f15ee;border:1px solid var(--line2);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;transition:.22s;pointer-events:none;backdrop-filter:blur(8px);z-index:30;display:flex;gap:8px;align-items:center}
+.toast .i{color:var(--accent)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute);background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:4px 11px;margin-inline-end:6px;margin-top:6px}
+.logo{display:block;margin:0 auto 6px;filter:drop-shadow(0 8px 22px #3fcf8e44)}
+.brand{text-align:center;margin:8px 0 16px}
+.brand h1{margin-top:6px}
+.hero{width:104px;height:104px;margin:0 auto 12px;border-radius:34px;display:grid;place-items:center;background:linear-gradient(160deg,#1b2a33,#121922);border:1px solid var(--line2);animation:glow 3.2s ease-in-out infinite}
+.hero .logo{margin:0}
+.hero.bio{color:var(--accent)}
+.phrase{background:linear-gradient(135deg,#143126,#112a22);border:1px solid #25614a;color:#8be8b9;border-radius:14px;padding:11px 14px;font-size:14px;margin:12px 0;text-align:center;display:flex;gap:8px;align-items:center;justify-content:center}
+.bigbtn{width:100%;min-height:54px;font-size:17px}
+button.sec.bio{gap:10px}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.switch:first-of-type{border-top:0}
+.switch b{display:flex;align-items:center;gap:8px;font-size:15px}
+.switch p{margin:3px 0 0;font-size:13px}
+.switch input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--s3);border:1px solid var(--line2);position:relative;flex:0 0 auto;padding:0;transition:.2s;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#9aa7ba;transition:.2s}
+.switch input:checked{background:linear-gradient(135deg,#46d99a,#1f9d6c);border-color:transparent}
+.switch input:checked::after{inset-inline-start:23px;background:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:20px;padding:7px 14px;font-size:14px;box-shadow:none}
-.chip.on{background:#1d3a2f;border-color:var(--accent);color:#8fe0b5}
-.typegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.typebtn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text);font-size:15px;box-shadow:none}
-.typebtn span{font-size:30px}
+.chip{flex:0 0 auto;background:var(--s1);border:1px solid var(--line);color:var(--mute);border-radius:22px;padding:8px 15px;font-size:14px;box-shadow:none;font-weight:600}
+.chip.on{background:linear-gradient(135deg,#1a4a38,#143a2d);border-color:var(--accent);color:#9ef0c6}
+.typegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.typebtn{background:linear-gradient(180deg,var(--s1),#121821);border:1px solid var(--line);border-radius:20px;padding:22px 10px;flex-direction:column;gap:10px;color:var(--text);font-size:15px;box-shadow:none;animation:pop .3s both}
+.typebtn .tile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 #ffffff30,0 8px 18px #0005}
+.typebtn small{color:var(--mute);font-weight:500;font-size:12.5px;line-height:1.5}
 .frow{display:flex;gap:6px;align-items:center;margin:8px 0}
 .frow input{min-width:0}
 .frow .lbl{flex:0 0 34%}
-.frow button{padding:10px;flex:0 0 auto;box-shadow:none}
-.fview{padding:10px 0;border-bottom:1px solid var(--line)}
-.fview:last-child{border:0}
-.fview .k{color:var(--mute);font-size:13px;margin-bottom:4px}
-.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px;z-index:10}
-.modal .card{width:100%;max-width:420px;margin:0}
-.reasonbox{background:#1b2230;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.7;color:var(--mute)}
-select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
-.status{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.frow button{padding:0;flex:0 0 auto;width:42px;height:46px;box-shadow:none}
+.fview{padding:12px 0;border-bottom:1px solid var(--line)}
+.fview:last-child{border:0;padding-bottom:2px}
+.fview:first-child{padding-top:2px}
+.fview .k{color:var(--mute);font-size:13px;margin-bottom:7px;font-weight:600}
+.vrow{display:flex;gap:8px;align-items:stretch}
+.vrow .acts{display:flex;gap:6px;align-items:center}
+.modal{position:fixed;inset:0;background:#05080dcc;backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;z-index:10;animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal .card{width:100%;max-width:420px;margin:0;animation:pop .25s both}
+.reasonbox{background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:13px;font-size:14px;line-height:1.75;color:var(--mute)}
+.status{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .status:last-child{border:0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}
+.pill.on{background:#12382b;color:#8be8b9}
+.pill.off{background:#3a2f12;color:var(--warn)}
 </style>
 </head>
 <body>
@@ -139,20 +181,53 @@ function el(html){var d=document.createElement('div');d.innerHTML=html.trim();re
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function $(sel,root){return (root||$app).querySelector(sel)}
 var toastT;
-function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},1800)}
+function toast(msg){var t=document.getElementById('toast');t.innerHTML=I('check',18)+'<span></span>';t.lastChild.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},1800)}
 function code(e){return e&&(e.code||e.message||String(e))}
 function isLocked(e){return code(e)==='locked'}
 function isReauth(e){return code(e)==='reauth'}
 
+
+var IC={
+ key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M16 7l3 3M14 9l2 2"/>',
+ note:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+ secret:'<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/>',
+ card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',
+ star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+ phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+ finger:'<path d="M12 11c0 3-.5 5.5-1.5 8M8.5 20c1-2 1.5-5 1.5-8a2 2 0 0 1 4 0c0 2-.2 4-.8 6M5 19c1-2.4 1.5-5 1.5-8 0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5c0 1.2 0 2.2-.2 3.2M4 11c0-4.4 3.6-8 8-8 2.2 0 4.2.9 5.7 2.3M20.5 17c.3-1 .5-2 .5-3"/>',
+ dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ lock:'<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+ eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ eyeoff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+ copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ back:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+ chev:'<path d="M15 6l-6 6 6 6"/>',
+ trash:'<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
+ edit:'<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.7 12.2l2.4 2.4 4.3-4.6"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+ warn:'<path d="M12 3.5l10 17.5H2z"/><path d="M12 10v5M12 18v.2"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+ save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+ up:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+ down:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>'
+};
+function I(n,sz){sz=sz||20;return '<svg class="i" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(IC[n]||'')+'</svg>'}
+
 var LOGO='<svg class="logo" width="72" height="72" viewBox="26 22 56 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M54 27 L76 35 V54 C76 68 66 77 54 82 C42 77 32 68 32 54 V35 Z" fill="#2F9468"/><path d="M54 27 L32 35 V54 C32 68 42 77 54 82 Z" fill="#3FB27E"/><circle cx="54" cy="50" r="6.5" fill="#0f131a"/><path d="M51 54 L57 54 L58.5 66 L49.5 66 Z" fill="#0f131a"/></svg>';
-function phraseHtml(p){return p?'<div class="phrase">🔐 عبارتك السرية: <b>'+esc(p)+'</b></div>':''}
+function phraseHtml(p){return p?'<div class="phrase">'+I('shield',18)+'عبارتك السرية: <b>'+esc(p)+'</b></div>':''}
 function hue(str){var h=0;for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))%360;return h}
 
 var TYPES={
-  login:{name:'كلمة مرور',icon:'🔑',hint:'حساب موقع أو تطبيق'},
-  note:{name:'ملاحظة سرية',icon:'📝',hint:'نص حر محمي'},
-  secret:{name:'سر أو رمز',icon:'🗝️',hint:'مفتاح، رمز، عبارة استرجاع'},
-  card:{name:'بطاقة',icon:'💳',hint:'بطاقة مصرفية'}
+  login:{name:'كلمة مرور',icon:'key',hint:'حساب موقع أو تطبيق'},
+  note:{name:'ملاحظة سرية',icon:'note',hint:'نص حر محمي'},
+  secret:{name:'سر أو رمز',icon:'secret',hint:'مفتاح، رمز، عبارة استرجاع'},
+  card:{name:'بطاقة',icon:'card',hint:'بطاقة مصرفية'}
 };
 var TEMPLATES={
   login:[],note:[],
@@ -172,7 +247,7 @@ function strength(pw){
 function meterHtml(){return '<div class="meter"><i id="mbar"></i></div><p id="mtxt" style="font-size:13px;margin:6px 0 0"></p>'}
 function updateMeter(pw){
   var s=strength(pw),bar=$('#mbar'),txt=$('#mtxt');if(!bar)return;
-  var cols=['#e5707a','#e5707a','#e0b252','#e0b252','#3aa376','#3aa376','#3aa376'];
+  var cols=['#ff7b86','#ff7b86','#f1c363','#f1c363','#3fcf8e','#3fcf8e','#3fcf8e'];
   var names=['ضعيفة جداً','ضعيفة','مقبولة','متوسطة','جيدة','قوية','قوية جداً'];
   bar.style.width=(s/6*100)+'%';bar.style.background=cols[s];txt.textContent=pw?names[s]:'';
 }
@@ -232,10 +307,10 @@ function askAuth(){
   return V.status().then(function(s){
     return new Promise(function(resolve,reject){
       var m=el('<div class="modal"><div class="card">'
-        +'<div class="brand" style="margin-top:0">'+LOGO.replace('width="72" height="72"','width="52" height="52"')+'<h2 style="margin:4px 0 0">تحقق لمتابعة</h2>'
+        +'<div class="brand" style="margin-top:0">'+LOGO.replace('width="72" height="72"','width="56" height="56"')+'<h2 style="margin:4px 0 0">تحقق لمتابعة</h2>'
         +'<p style="margin:2px 0 0">لحماية أسرارك حتى لو كان الجوال مفتوحاً</p></div>'
         +phraseHtml(s.phrase)
-        +(s.bioEnabled&&s.bioSupported?'<button id="mbio" class="bigbtn">🖐 التحقق بالبصمة</button><p style="text-align:center;margin:10px 0 4px">أو بالكلمة الرئيسية</p>':'')
+        +(s.bioEnabled&&s.bioSupported?'<button id="mbio" class="bigbtn">'+I('finger',22)+'التحقق بالبصمة</button><p style="text-align:center;margin:10px 0 4px">أو بالكلمة الرئيسية</p>':'')
         +'<input id="mpw" type="password" class="ltr" autocomplete="off" placeholder="الكلمة الرئيسية">'
         +'<div class="err" id="merr"></div>'
         +'<div class="row"><button id="mok">تحقق</button><button class="sec" id="mno">إلغاء</button></div></div></div>');
@@ -267,19 +342,19 @@ function viewSetup(){
   setView('setup');
   $app.innerHTML='';
   $app.appendChild(el('<div>'
-   +'<div class="brand">'+LOGO+'<h1>الخزنة</h1><p>اختر كلمة رئيسية قوية. هي المفتاح الوحيد لكل أسرارك.</p></div>'
+   +'<div class="brand"><div class="hero">'+LOGO+'</div><h1>الخزنة</h1><p>اختر كلمة رئيسية قوية. هي المفتاح الوحيد لكل أسرارك.</p></div>'
    +'<div class="card">'
    +'<label>الكلمة الرئيسية</label><input id="p1" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
    +meterHtml()
    +'<label>أعد كتابتها</label><input id="p2" type="password" class="ltr" autocomplete="off" autocapitalize="off">'
    +'<label>عبارة أمان (اختياري)</label><input id="ph" maxlength="40" placeholder="مثال: نخلة الجنوب">'
    +'<p style="font-size:13px">كلمة أو جملة تختارها أنت، تظهر لك على شاشات فتح الخزنة الحقيقية فقط. لو فتحت شاشة تطلب كلمتك ولم تجد عبارتك عليها فلا تكتب شيئاً، فهي مزيفة.</p>'
-   +'<div class="warnbox" style="margin-top:14px">⚠️ لا توجد أي طريقة لاستعادة هذه الكلمة إن نسيتها، لأن لا أحد يملك نسخة منها، لا أنا ولا غيري. اكتبها على ورقة واحفظها في مكان آمن خارج الجوال.</div>'
+   +'<div class="warnbox" style="margin-top:14px">'+I('warn',20)+'<div>لا توجد أي طريقة لاستعادة هذه الكلمة إن نسيتها، لأن لا أحد يملك نسخة منها، لا أنا ولا غيري. اكتبها على ورقة واحفظها في مكان آمن خارج الجوال.</div></div>'
    +'<label class="check"><input type="checkbox" id="ack"><span>فهمت أن نسيان الكلمة يعني فقدان كل البيانات نهائياً، وأني حفظتها في مكان آمن.</span></label>'
    +'<div class="err" id="err"></div>'
-   +'<button id="go" class="bigbtn">إنشاء الخزنة</button>'
+   +'<button id="go" class="bigbtn">'+I('shield',22)+'إنشاء الخزنة</button>'
    +'</div>'
-   +'<button class="sec bigbtn" id="restore">لدي نسخة احتياطية، استعادتها</button>'
+   +'<button class="sec bigbtn" id="restore">'+I('down',20)+'لدي نسخة احتياطية، استعادتها</button>'
    +'</div>'));
   $('#p1').addEventListener('input',function(){updateMeter(this.value)});
   $('#go').onclick=function(){
@@ -300,7 +375,7 @@ function viewSetup(){
 function viewBioOffer(){
   setView('bio');
   $app.innerHTML='';
-  $app.appendChild(el('<div style="padding-top:10vh"><div class="brand"><div style="font-size:64px">🖐</div><h1>فعّل البصمة؟</h1>'
+  $app.appendChild(el('<div style="padding-top:10vh"><div class="brand"><div class="hero bio">'+I('finger',58)+'</div><h1>فعّل البصمة؟</h1>'
     +'<p>تفتح بها الخزنة وتتحقق بها قبل إظهار أسرارك، فلا يصل إليها من يمسك جوالك وهو مفتوح. وتبقى الكلمة الرئيسية بديلاً دائماً.</p></div>'
     +'<div class="card"><button class="bigbtn" id="yes">تفعيل البصمة</button><button class="sec bigbtn" id="no" style="margin-top:10px">لاحقاً</button><div class="err" id="err"></div></div></div>'));
   $('#yes').onclick=function(){
@@ -333,11 +408,11 @@ function viewUnlock(st){
   if(!st||typeof st.exists==='undefined')return V.status().then(viewUnlock);
   setView('unlock');
   $app.innerHTML='';
-  $app.appendChild(el('<div style="padding-top:8vh"><div class="brand">'+LOGO+'<h1>الخزنة مقفلة</h1></div>'
+  $app.appendChild(el('<div style="padding-top:8vh"><div class="brand"><div class="hero">'+LOGO+'</div><h1>الخزنة مقفلة</h1><p>أدخل كلمتك الرئيسية للمتابعة</p></div>'
    +phraseHtml(st.phrase)
    +'<div class="card"><input id="pw" type="password" class="ltr" autocomplete="off" autocapitalize="off" placeholder="الكلمة الرئيسية">'
-   +'<div class="err" id="err"></div><button id="go" class="bigbtn">فتح</button>'
-   +(st.bioEnabled&&st.bioSupported?'<button id="bio" class="sec bio bigbtn" style="margin-top:10px">🖐 فتح بالبصمة</button>':'')
+   +'<div class="err" id="err"></div><button id="go" class="bigbtn">'+I('lock',20)+'فتح</button>'
+   +(st.bioEnabled&&st.bioSupported?'<button id="bio" class="sec bio bigbtn" style="margin-top:10px">'+I('finger',22)+'فتح بالبصمة</button>':'')
    +'</div></div>'));
   var pw=$('#pw');
   function go(){
@@ -365,16 +440,16 @@ function viewList(){
   $app.innerHTML='';
   var counts={all:entries.length,fav:entries.filter(function(e){return e.fav}).length};
   Object.keys(TYPES).forEach(function(t){counts[t]=entries.filter(function(e){return e.type===t}).length});
-  var chips=[['all','الكل'],['fav','⭐ المفضلة']].concat(Object.keys(TYPES).map(function(t){return [t,TYPES[t].icon+' '+TYPES[t].name]}));
+  var chips=[['all','الكل','grid'],['fav','المفضلة','star']].concat(Object.keys(TYPES).map(function(t){return [t,TYPES[t].name,TYPES[t].icon]}));
   $app.appendChild(el('<div>'
-   +'<div class="top"><h1 style="display:flex;align-items:center;gap:10px">'+LOGO.replace('width="72" height="72"','width="34" height="34"').replace('class="logo"','style="margin:0"')+'خزنتي</h1><div class="row">'
-   +'<button class="sec fit" id="gen" title="مولّد">🎲</button>'
-   +'<button class="sec fit" id="set" title="الإعدادات">⚙️</button>'
-   +'<button class="sec fit" id="lock" title="قفل">🔒</button></div></div>'
-   +'<input id="q" placeholder="ابحث بالاسم أو الموقع..." value="'+esc(query)+'">'
-   +'<div class="chips">'+chips.map(function(c){return '<button class="chip'+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'">'+esc(c[1])+(counts[c[0]]?' ('+counts[c[0]]+')':'')+'</button>'}).join('')+'</div>'
+   +'<div class="top"><div class="hd">'+LOGO.replace('width="72" height="72"','width="40" height="40"').replace('class="logo"','style="margin:0"')+'<div><h1>خزنتي</h1><div class="sub">'+entries.length+' عنصر محمي</div></div></div><div class="row">'
+   +'<button class="sec ib" id="gen" title="مولّد">'+I('dice',21)+'</button>'
+   +'<button class="sec ib" id="set" title="الإعدادات">'+I('gear',21)+'</button>'
+   +'<button class="sec ib" id="lock" title="قفل">'+I('lock',21)+'</button></div></div>'
+   +'<div class="search">'+I('search',19)+'<input id="q" placeholder="ابحث بالاسم أو الموقع..." value="'+esc(query)+'"></div>'
+   +'<div class="chips">'+chips.map(function(c){return '<button class="chip'+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'">'+I(c[2],16)+esc(c[1])+(counts[c[0]]?' <span style="opacity:.7">'+counts[c[0]]+'</span>':'')+'</button>'}).join('')+'</div>'
    +'<div id="list"></div>'
-   +'<button class="fab" id="add">+</button></div>'));
+   +'<button class="fab" id="add" title="إضافة">'+I('plus',30)+'</button></div>'));
   function draw(){
     var q=query.trim().toLowerCase();
     var items=entries.filter(function(e){
@@ -383,13 +458,14 @@ function viewList(){
       return !q||[e.title,e.username,e.domain,e.pkg,TYPES[e.type]?TYPES[e.type].name:''].join(' ').toLowerCase().indexOf(q)>=0;
     }).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(a.title||'').localeCompare(b.title||'','ar')});
     var box=$('#list');
-    if(!items.length){box.innerHTML='<div class="empty">'+(entries.length?'لا نتائج.':'خزنتك فارغة.<br>اضغط + لإضافة كلمة مرور أو ملاحظة سرية أو سر.')+'</div>';return}
+    if(!items.length){box.innerHTML='<div class="empty"><div class="ring">'+I(entries.length?'search':'shield',38)+'</div>'+(entries.length?'لا نتائج مطابقة.':'خزنتك فارغة.<br>اضغط + لإضافة كلمة مرور أو ملاحظة سرية أو سر.')+'</div>';return}
     box.innerHTML=items.map(function(e){
       var name=e.title||e.domain||e.pkg||'بدون اسم', t=TYPES[e.type]||TYPES.login;
       var sub=e.type==='login'?(e.username||'—'):t.name;
-      var av=e.type==='login'?esc(name.trim().charAt(0).toUpperCase()):t.icon;
-      return '<div class="item" data-id="'+esc(e.id)+'"><div class="avatar" style="background:hsl('+hue(name)+' 45% 36%)">'+av+'</div>'
-        +'<div style="min-width:0"><div class="t">'+(e.fav?'⭐ ':'')+esc(name)+'</div><div class="s ltr">'+esc(sub)+'</div></div></div>';
+      var av=e.type==='login'?esc(name.trim().charAt(0).toUpperCase()):I(t.icon,24);
+      var h=hue(name),avs=e.type==='login'?' style="background:linear-gradient(135deg,hsl('+h+' 55% 48%),hsl('+((h+40)%360)+' 55% 32%))"':'';
+      return '<div class="item" data-id="'+esc(e.id)+'"><div class="avatar'+(e.type==='login'?'':' av-'+e.type)+'"'+avs+'>'+av+'</div>'
+        +'<div style="min-width:0"><div class="t">'+esc(name)+(e.fav?I('star',15):'')+'</div><div class="s ltr">'+esc(sub)+'</div></div><span class="chev">'+I('chev',20)+'</span></div>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('.item'),function(n){n.onclick=function(){viewEntry(n.dataset.id)}});
   }
@@ -405,8 +481,8 @@ function viewList(){
 function viewTypePicker(){
   setView('picker');
   $app.innerHTML='';
-  $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>ماذا تريد أن تحفظ؟</h1>'
-    +'<div class="typegrid">'+Object.keys(TYPES).map(function(t){return '<button class="typebtn" data-t="'+t+'"><span>'+TYPES[t].icon+'</span><b>'+TYPES[t].name+'</b><small style="color:var(--mute)">'+TYPES[t].hint+'</small></button>'}).join('')+'</div></div>'));
+  $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>ماذا تريد أن تحفظ؟</h1>'
+    +'<div class="typegrid">'+Object.keys(TYPES).map(function(t){return '<button class="typebtn" data-t="'+t+'"><span class="tile'+(t==='login'?'" style="background:linear-gradient(135deg,#46d99a,#1f9d6c)':' av-'+t)+'">'+I(TYPES[t].icon,28)+'</span><b>'+TYPES[t].name+'</b><small>'+TYPES[t].hint+'</small></button>'}).join('')+'</div></div>'));
   $('#back').onclick=viewList;
   Array.prototype.forEach.call(document.querySelectorAll('.typebtn'),function(b){b.onclick=function(){viewEdit(null,this.dataset.t)}});
 }
@@ -423,23 +499,27 @@ function renderEntry(e){
   var t=TYPES[e.type]||TYPES.login, shown={};
   $app.innerHTML='';
   var rows='';
+  function fr(label,boxHtml,btns){return '<div class="fview"><div class="k">'+esc(label)+'</div><div class="vrow">'+boxHtml+'<div class="acts">'+btns+'</div></div></div>'}
+  function cb(id){return '<button class="sec ib" data-copy="'+id+'" title="نسخ">'+I('copy',19)+'</button>'}
+  function sb(attr){return '<button class="sec ib" '+attr+' title="إظهار">'+I('eye',19)+'</button>'}
   if(e.type==='login'){
-    rows+='<div class="fview"><div class="k">اسم المستخدم</div><div class="pwshow" id="u">'+esc(e.username||'—')+'</div><div class="row" style="margin-top:8px"><button class="sec" data-copy="u">نسخ</button></div></div>';
-    rows+='<div class="fview"><div class="k">كلمة المرور</div><div class="pwshow" id="pw">••••••••••</div><div class="row" style="margin-top:8px"><button class="sec" id="sh">إظهار</button><button class="sec" data-copy="pw">نسخ</button></div></div>';
+    rows+=fr('اسم المستخدم','<div class="pwshow" id="u">'+esc(e.username||'—')+'</div>',cb('u'));
+    rows+=fr('كلمة المرور','<div class="pwshow" id="pw">••••••••••</div>',sb('id="sh"')+cb('pw'));
   }
   (e.fields||[]).forEach(function(f,i){
-    rows+='<div class="fview"><div class="k">'+esc(f.label||'حقل')+'</div><div class="pwshow" id="f'+i+'">'+(f.hidden?'••••••••••':esc(f.value||'—'))+'</div><div class="row" style="margin-top:8px">'
-      +(f.hidden?'<button class="sec" data-show="'+i+'">إظهار</button>':'')+'<button class="sec" data-copy="f'+i+'">نسخ</button></div></div>';
+    rows+=fr(f.label||'حقل','<div class="pwshow" id="f'+i+'">'+(f.hidden?'••••••••••':esc(f.value||'—'))+'</div>',(f.hidden?sb('data-show="'+i+'"'):'')+cb('f'+i));
   });
-  if(e.notes)rows+='<div class="fview"><div class="k">'+(e.type==='note'?'النص':'ملاحظات')+'</div><div class="pwshow" style="white-space:pre-wrap;direction:rtl;text-align:right;font-family:inherit;line-height:1.8" id="nt">'+(e.type==='note'?'••••••••••':esc(e.notes))+'</div>'
-    +(e.type==='note'?'<div class="row" style="margin-top:8px"><button class="sec" id="nsh">إظهار</button><button class="sec" data-copy="nt">نسخ</button></div>':'')+'</div>';
+  if(e.notes)rows+=fr(e.type==='note'?'النص':'ملاحظات','<div class="pwshow" style="white-space:pre-wrap;direction:rtl;text-align:right;font-family:inherit;line-height:1.8" id="nt">'+(e.type==='note'?'••••••••••':esc(e.notes))+'</div>',(e.type==='note'?sb('id="nsh"'):'')+cb('nt'));
+  var nm=e.title||e.domain||e.pkg||'بدون اسم';
+  var h=hue(nm),av=e.type==='login'?esc(nm.trim().charAt(0).toUpperCase()):I(t.icon,30);
+  var avs=e.type==='login'?' style="background:linear-gradient(135deg,hsl('+h+' 55% 48%),hsl('+((h+40)%360)+' 55% 32%))"':'';
   $app.appendChild(el('<div>'
-   +'<div class="top"><button class="ghost" id="back">← رجوع</button><button class="sec" id="edit">تعديل</button></div>'
-   +'<h1>'+(e.fav?'⭐ ':'')+esc(e.title||e.domain||e.pkg||'بدون اسم')+'</h1>'
-   +'<div style="margin:6px 0"><span class="tag">'+t.icon+' '+t.name+'</span>'+(e.domain?'<span class="tag">🌐 '+esc(e.domain)+'</span>':'')+(e.pkg?'<span class="tag">📱 '+esc(e.pkg)+'</span>':'')+'</div>'
+   +'<div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button><button class="sec" id="edit">'+I('edit',18)+'تعديل</button></div>'
+   +'<div class="hd" style="margin:6px 0 4px"><div class="avatar big'+(e.type==='login'?'':' av-'+e.type)+'"'+avs+'>'+av+'</div><div style="min-width:0"><h1 style="word-break:break-word">'+esc(nm)+(e.fav?' <span style="color:var(--warn)">'+I('star',20)+'</span>':'')+'</h1></div></div>'
+   +'<div style="margin:4px 0 6px"><span class="tag">'+I(t.icon,14)+t.name+'</span>'+(e.domain?'<span class="tag">'+I('globe',14)+esc(e.domain)+'</span>':'')+(e.pkg?'<span class="tag">'+I('phone',14)+esc(e.pkg)+'</span>':'')+'</div>'
    +'<div class="card">'+rows+'</div>'
    +'<p style="text-align:center;font-size:13px">تُغلق هذه الشاشة تلقائياً بعد دقيقة.</p>'
-   +'<button class="danger bigbtn" id="del">حذف</button></div>'));
+   +'<button class="danger bigbtn" id="del">'+I('trash',20)+'حذف</button></div>'));
   function val(id){
     if(id==='u')return e.username||'';
     if(id==='pw')return e.password||'';
@@ -449,9 +529,9 @@ function renderEntry(e){
   function copy(id){V.copySecret({text:val(id)}).then(function(){toast('تم النسخ، تُمسح من الحافظة بعد 30 ثانية')})}
   Array.prototype.forEach.call($app.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){copy(this.dataset.copy)}});
   Array.prototype.forEach.call($app.querySelectorAll('[data-show]'),function(b){b.onclick=function(){
-    var i=this.dataset.show;shown[i]=!shown[i];$('#f'+i).textContent=shown[i]?e.fields[+i].value:'••••••••••';this.textContent=shown[i]?'إخفاء':'إظهار'}});
-  if($('#sh'))$('#sh').onclick=function(){shown.pw=!shown.pw;$('#pw').textContent=shown.pw?e.password:'••••••••••';this.textContent=shown.pw?'إخفاء':'إظهار'};
-  if($('#nsh'))$('#nsh').onclick=function(){shown.nt=!shown.nt;$('#nt').textContent=shown.nt?e.notes:'••••••••••';this.textContent=shown.nt?'إخفاء':'إظهار'};
+    var i=this.dataset.show;shown[i]=!shown[i];$('#f'+i).textContent=shown[i]?e.fields[+i].value:'••••••••••';this.innerHTML=I(shown[i]?'eyeoff':'eye',19)}});
+  if($('#sh'))$('#sh').onclick=function(){shown.pw=!shown.pw;$('#pw').textContent=shown.pw?e.password:'••••••••••';this.innerHTML=I(shown.pw?'eyeoff':'eye',19)};
+  if($('#nsh'))$('#nsh').onclick=function(){shown.nt=!shown.nt;$('#nt').textContent=shown.nt?e.notes:'••••••••••';this.innerHTML=I(shown.nt?'eyeoff':'eye',19)};
   $('#back').onclick=function(){entryCache=null;viewList()};
   $('#edit').onclick=function(){viewEdit(e,e.type)};
   $('#del').onclick=function(){
@@ -470,24 +550,24 @@ function viewEdit(e,type){
   var t=TYPES[type]||TYPES.login;
   $app.innerHTML='';
   $app.appendChild(el('<div>'
-   +'<div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>'+t.icon+' '+(n?'جديد: ':'تعديل: ')+t.name+'</h1>'
+   +'<div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>'+(n?'جديد: ':'تعديل: ')+t.name+'</h1>'
    +'<div class="card">'
    +'<label>الاسم</label><input id="t" value="'+esc(e.title)+'" placeholder="'+(type==='login'?'مثال: مصرف الجمهورية':type==='card'?'مثال: بطاقة المصرف':'اسم يعرّفك به')+'">'
    +(type==='login'?
       '<label>اسم المستخدم / البريد</label><input id="u" class="ltr" autocapitalize="off" autocomplete="off" value="'+esc(e.username)+'">'
-     +'<label>كلمة المرور</label><div class="row"><input id="p" class="ltr" type="password" autocomplete="off" value="'+esc(e.password)+'"><button class="sec fit" id="sh">👁</button><button class="sec fit" id="gn">🎲</button></div>'+meterHtml()
+     +'<label>كلمة المرور</label><div class="row"><input id="p" class="ltr" type="password" autocomplete="off" value="'+esc(e.password)+'"><button class="sec ib" id="sh" title="إظهار">'+I('eye',20)+'</button><button class="sec ib" id="gn" title="توليد">'+I('dice',20)+'</button></div>'+meterHtml()
      +'<label>الموقع (للتعبئة في المتصفح)</label><input id="d" class="ltr" autocapitalize="off" placeholder="example.com" value="'+esc(e.domain)+'">'
      +'<label>اسم حزمة التطبيق (اختياري)</label><input id="k" class="ltr" autocapitalize="off" placeholder="com.bank.app" value="'+esc(e.pkg)+'">':'')
    +'<div id="fields"></div>'
-   +(type==='note'?'':'<button class="sec" id="addf" style="margin-top:8px">+ إضافة حقل</button>')
+   +(type==='note'?'':'<button class="sec" id="addf" style="margin-top:10px">'+I('plus',18)+'إضافة حقل</button>')
    +'<label>'+(type==='note'?'النص السري':'ملاحظات')+'</label><textarea id="n" style="min-height:'+(type==='note'?'220':'90')+'px">'+esc(e.notes)+'</textarea>'
-   +'<label class="check"><input type="checkbox" id="fv"'+(e.fav?' checked':'')+'><span>⭐ إضافة للمفضلة</span></label>'
+   +'<label class="check"><input type="checkbox" id="fv"'+(e.fav?' checked':'')+'><span>إضافة للمفضلة</span></label>'
    +'<div class="err" id="err"></div>'
-   +'<button id="save" class="bigbtn">حفظ</button></div></div>'));
+   +'<button id="save" class="bigbtn">'+I('save',20)+'حفظ</button></div></div>'));
   function drawFields(){
     var box=$('#fields');box.innerHTML='';
     e.fields.forEach(function(f,i){
-      var r=el('<div class="frow"><input class="lbl" placeholder="الاسم" value="'+esc(f.label)+'"><input class="ltr" type="'+(f.hidden?'password':'text')+'" placeholder="القيمة" value="'+esc(f.value)+'" autocomplete="off"><button class="sec" title="إخفاء/إظهار">'+(f.hidden?'🙈':'👁')+'</button><button class="sec" title="حذف">✕</button></div>');
+      var r=el('<div class="frow"><input class="lbl" placeholder="الاسم" value="'+esc(f.label)+'"><input class="ltr" type="'+(f.hidden?'password':'text')+'" placeholder="القيمة" value="'+esc(f.value)+'" autocomplete="off"><button class="sec" title="إخفاء/إظهار">'+I(f.hidden?'eyeoff':'eye',18)+'</button><button class="sec" title="حذف">'+I('x',18)+'</button></div>');
       var ins=r.querySelectorAll('input'),bts=r.querySelectorAll('button');
       ins[0].oninput=function(){f.label=this.value};
       ins[1].oninput=function(){f.value=this.value};
@@ -502,7 +582,7 @@ function viewEdit(e,type){
   if(type==='login'){
     updateMeter(e.password);
     $('#p').addEventListener('input',function(){updateMeter(this.value)});
-    $('#sh').onclick=function(){var p=$('#p');p.type=p.type==='password'?'text':'password'};
+    $('#sh').onclick=function(){var p=$('#p');p.type=p.type==='password'?'text':'password';this.innerHTML=I(p.type==='password'?'eye':'eyeoff',20)};
     $('#gn').onclick=function(){var p=$('#p');p.value=generate(20,{lower:1,upper:1,digits:1,symbols:1});p.type='text';updateMeter(p.value)};
   }
   $('#save').onclick=function(){
@@ -523,13 +603,13 @@ function viewGenerator(){
   var o={len:20,lower:1,upper:1,digits:1,symbols:1},cur='';
   setView('gen');
   $app.innerHTML='';
-  $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>مولّد كلمات المرور</h1>'
+  $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>مولّد كلمات المرور</h1>'
    +'<div class="card"><div class="pwshow" id="out"></div>'
    +'<label>الطول: <b id="lv">20</b></label><input type="range" id="len" min="8" max="48" value="20">'
    +'<div class="check"><input type="checkbox" id="c1" checked><span>أحرف كبيرة</span></div>'
    +'<div class="check" style="margin:6px 0"><input type="checkbox" id="c2" checked><span>أرقام</span></div>'
    +'<div class="check" style="margin:6px 0"><input type="checkbox" id="c3" checked><span>رموز</span></div>'
-   +'<div class="row" style="margin-top:12px"><button id="re">توليد</button><button class="sec" id="cp">نسخ</button></div></div></div>'));
+   +'<div class="row" style="margin-top:12px"><button id="re">'+I('dice',20)+'توليد</button><button class="sec" id="cp">'+I('copy',19)+'نسخ</button></div></div></div>'));
   function run(){o.upper=$('#c1').checked;o.digits=$('#c2').checked;o.symbols=$('#c3').checked;o.len=+$('#len').value;$('#lv').textContent=o.len;cur=generate(o.len,o);$('#out').textContent=cur}
   ['#c1','#c2','#c3','#len'].forEach(function(s){$(s).addEventListener('input',run)});
   $('#re').onclick=run;$('#back').onclick=viewList;
@@ -549,28 +629,28 @@ function viewSettings(){
     setView('settings');
     $app.innerHTML='';
     var bioCard=s.bioSupported
-      ?'<div class="switch"><div><b>🖐 الفتح بالبصمة</b><p>تفتح بها الخزنة وتتحقق بها قبل إظهار الأسرار. تبقى الكلمة الرئيسية دائماً بديلاً. ولو أُضيفت بصمة جديدة للجوال تتعطل بصمة الخزنة تلقائياً.</p></div><input type="checkbox" id="bioSw"'+(s.bioEnabled?' checked':'')+'></div>'
-      :'<div class="reasonbox">🖐 البصمة غير متاحة: '+esc(BIO_REASON[s.bioReason]||BIO_REASON.unavailable)+(s.bioDetail?'<div class="ltr" style="font-size:12px;margin-top:6px;opacity:.8">'+esc(s.bioDetail)+'</div>':'')+'</div>';
-    $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>الإعدادات</h1>'
-     +'<div class="card"><h2>الأمان</h2>'
+      ?'<div class="switch"><div><b>'+I('finger',20)+'الفتح بالبصمة</b><p>تفتح بها الخزنة وتتحقق بها قبل إظهار الأسرار. تبقى الكلمة الرئيسية دائماً بديلاً. ولو أُضيفت بصمة جديدة للجوال تتعطل بصمة الخزنة تلقائياً.</p></div><input type="checkbox" id="bioSw"'+(s.bioEnabled?' checked':'')+'></div>'
+      :'<div class="reasonbox"><b style="color:var(--text)">'+I('finger',18)+' البصمة غير متاحة:</b> '+esc(BIO_REASON[s.bioReason]||BIO_REASON.unavailable)+(s.bioDetail?'<div class="ltr" style="font-size:12px;margin-top:6px;opacity:.8">'+esc(s.bioDetail)+'</div>':'')+'</div>';
+    $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>الإعدادات</h1>'
+     +'<div class="card"><h2>'+I('shield',19)+'الأمان</h2>'
      +bioCard
      +'<div class="switch"><div><b>تحقق قبل إظهار الأسرار</b><p>لا تُعرض ولا تُعدَّل كلمة مرور أو ملاحظة أو سر قبل بصمتك أو كلمتك الرئيسية، حتى والخزنة مفتوحة. يحميك لو أمسك أحد جوالك وهو مفتوح.</p></div><input type="checkbox" id="rv"'+(s.revealAuth?' checked':'')+'></div>'
      +'<label>قفل الخزنة بعد مغادرة التطبيق</label><select id="la">'
        +[[0,'فوراً'],[30,'بعد 30 ثانية'],[60,'بعد دقيقة'],[300,'بعد 5 دقائق']].map(function(o){return '<option value="'+o[0]+'"'+(s.lockAfter===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'
      +'<div class="switch"><div><b>تحقق عند كل تعبئة تلقائية</b><p>لا تُملأ كلمة مرور في تطبيق أو متصفح قبل بصمتك أو كلمتك، وتُقفل الخزنة بعدها مباشرة. موصى به بشدة.</p></div><input type="checkbox" id="strict"'+(s.strictFill?' checked':'')+'></div>'
      +'<label>عبارة الأمان</label><div class="row"><input id="phr" maxlength="40" value="'+esc(s.phrase)+'" placeholder="تظهر على شاشات الفتح الحقيقية"><button class="sec fit" id="phs">حفظ</button></div></div>'
-     +'<div class="card"><h2>التعبئة التلقائية</h2>'
-     +'<div class="status"><span>الحالة</span><b style="color:'+(s.autofillEnabled?'var(--accent)':'var(--warn)')+'">'+(s.autofillEnabled?'مفعّلة ✓':'غير مفعّلة')+'</b></div>'
+     +'<div class="card"><h2>'+I('key',19)+'التعبئة التلقائية</h2>'
+     +'<div class="status"><span>الحالة</span><span class="pill '+(s.autofillEnabled?'on':'off')+'">'+(s.autofillEnabled?I('check',15)+'مفعّلة':'غير مفعّلة')+'</span></div>'
      +'<p>اختر «الخزنة» كخدمة التعبئة في إعدادات أندرويد لتظهر الاقتراحات في المتصفحات والتطبيقات. يمكنك تركها غير مفعّلة إن لم تحتجها.</p>'
      +'<button id="af" class="bigbtn">'+(s.autofillEnabled?'فتح إعدادات التعبئة':'تفعيل التعبئة التلقائية')+'</button></div>'
-     +'<div class="card"><h2>النسخ الاحتياطي</h2><p>النسخة مشفّرة بنفس كلمتك الرئيسية، فآمن أن تحفظها في Drive أو ترسلها لنفسك. احتفظ بنسختين في مكانين مختلفين. وتشمل كل ما في الخزنة (كلمات المرور والملاحظات والأسرار).</p>'
-     +'<div class="row"><button id="ex">تصدير نسخة</button><button class="sec" id="im">استعادة</button></div>'
-     +'<div class="warnbox" style="margin-top:12px">الاستعادة تستبدل الخزنة الحالية بالكامل (وتبقى نسخة واحدة سابقة داخل التطبيق).</div></div>'
-     +'<div class="card"><h2>تغيير الكلمة الرئيسية</h2>'
+     +'<div class="card"><h2>'+I('save',19)+'النسخ الاحتياطي</h2><p>النسخة مشفّرة بنفس كلمتك الرئيسية، فآمن أن تحفظها في Drive أو ترسلها لنفسك. احتفظ بنسختين في مكانين مختلفين. وتشمل كل ما في الخزنة (كلمات المرور والملاحظات والأسرار).</p>'
+     +'<div class="row"><button id="ex">'+I('up',19)+'تصدير نسخة</button><button class="sec" id="im">'+I('down',19)+'استعادة</button></div>'
+     +'<div class="warnbox" style="margin-top:12px">'+I('warn',20)+'<div>الاستعادة تستبدل الخزنة الحالية بالكامل (وتبقى نسخة واحدة سابقة داخل التطبيق).</div></div></div>'
+     +'<div class="card"><h2>'+I('lock',19)+'تغيير الكلمة الرئيسية</h2>'
      +'<label>الكلمة الحالية</label><input id="o" type="password" class="ltr" autocomplete="off">'
      +'<label>الكلمة الجديدة</label><input id="n1" type="password" class="ltr" autocomplete="off">'+meterHtml()
      +'<label>أعد الجديدة</label><input id="n2" type="password" class="ltr" autocomplete="off">'
-     +'<div class="err" id="err"></div><button id="ch" class="bigbtn">تغيير</button></div>'
+     +'<div class="err" id="err"></div><button id="ch" class="bigbtn">'+I('check',20)+'تغيير</button></div>'
      +'</div>'));
     $('#back').onclick=viewList;
     $('#af').onclick=function(){V.openAutofillSettings()};
