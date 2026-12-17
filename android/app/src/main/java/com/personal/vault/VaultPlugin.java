@@ -44,6 +44,16 @@ public class VaultPlugin extends Plugin {
         return true;
     }
 
+    /** عمليات الأسرار تتطلب تحققاً حديثاً (بصمة أو كلمة رئيسية) حتى والخزنة مفتوحة. */
+    private boolean needAuth(PluginCall call) {
+        if (!guard(call)) return false;
+        if (VaultPrefs.revealAuth(getContext()) && !store().recentAuth()) {
+            call.reject("reauth", "reauth");
+            return false;
+        }
+        return true;
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         JSObject r = new JSObject();
@@ -58,6 +68,9 @@ public class VaultPlugin extends Plugin {
         r.put("autofillEnabled", af);
         r.put("bioSupported", bs);
         r.put("bioEnabled", BioAuth.enabled(getContext()));
+        r.put("bioReason", BioAuth.reason(getContext()));
+        r.put("revealAuth", VaultPrefs.revealAuth(getContext()));
+        r.put("lockAfter", VaultPrefs.lockAfterSec(getContext()));
         r.put("strictFill", VaultPrefs.strictFill(getContext()));
         r.put("phrase", VaultPrefs.phrase(getContext()));
         call.resolve(r);
@@ -67,6 +80,8 @@ public class VaultPlugin extends Plugin {
     @PluginMethod
     public void setPrefs(PluginCall call) {
         if (call.hasOption("strictFill")) VaultPrefs.setStrictFill(getContext(), Boolean.TRUE.equals(call.getBoolean("strictFill")));
+        if (call.hasOption("revealAuth")) VaultPrefs.setRevealAuth(getContext(), Boolean.TRUE.equals(call.getBoolean("revealAuth")));
+        if (call.hasOption("lockAfter")) VaultPrefs.setLockAfterSec(getContext(), call.getInt("lockAfter", 60));
         if (call.hasOption("phrase")) VaultPrefs.setPhrase(getContext(), call.getString("phrase", ""));
         call.resolve();
     }
@@ -158,7 +173,7 @@ public class VaultPlugin extends Plugin {
         if (!guard(call)) return;
         try {
             JSArray arr = new JSArray();
-            for (Entry e : store().list()) arr.put(e.toJson());
+            for (Entry e : store().list()) arr.put(e.toMeta());
             JSObject r = new JSObject();
             r.put("entries", arr);
             call.resolve(r);
@@ -167,9 +182,58 @@ public class VaultPlugin extends Plugin {
         }
     }
 
+    /** سجل كامل بأسراره، بعد تحقق حديث. */
+    @PluginMethod
+    public void get(PluginCall call) {
+        if (!needAuth(call)) return;
+        try {
+            Entry e = store().get(call.getString("id", ""));
+            if (e == null) { call.reject("not_found"); return; }
+            call.resolve(new JSObject(e.toJson().toString()));
+        } catch (Exception e) {
+            call.reject("get_failed");
+        }
+    }
+
+    @PluginMethod
+    public void reauthPassword(PluginCall call) {
+        if (!guard(call)) return;
+        String pw = call.getString("password");
+        if (pw == null) { call.reject("bad"); return; }
+        new Thread(() -> {
+            boolean ok = store().verifyPassword(pw);
+            if (ok) store().markAuth();
+            JSObject r = new JSObject();
+            r.put("ok", ok);
+            call.resolve(r);
+        }).start();
+    }
+
+    @SuppressLint("NewApi")
+    @PluginMethod
+    public void reauthBiometric(PluginCall call) {
+        if (!guard(call)) return;
+        if (Build.VERSION.SDK_INT < 30 || !BioAuth.supported(getContext()) || !BioAuth.enabled(getContext())) {
+            call.reject("unsupported");
+            return;
+        }
+        getActivity().runOnUiThread(() -> BioAuth.unlock(getActivity(), (good, key, err) -> {
+            boolean ok = false;
+            if (good && key != null) {
+                ok = store().verifyKey(key);
+                Arrays.fill(key, (byte) 0);
+                if (ok) store().markAuth();
+            }
+            JSObject r = new JSObject();
+            r.put("ok", ok);
+            if (!ok) r.put("error", good ? "stale" : err);
+            call.resolve(r);
+        }));
+    }
+
     @PluginMethod
     public void save(PluginCall call) {
-        if (!guard(call)) return;
+        if (!needAuth(call)) return;
         try {
             JSObject o = call.getObject("entry");
             Entry e = Entry.fromJson(o);
@@ -183,7 +247,7 @@ public class VaultPlugin extends Plugin {
 
     @PluginMethod
     public void remove(PluginCall call) {
-        if (!guard(call)) return;
+        if (!needAuth(call)) return;
         try {
             store().remove(call.getString("id"));
             call.resolve();
@@ -249,7 +313,7 @@ public class VaultPlugin extends Plugin {
     /** يشارك ملف النسخة المشفّر (احفظه في Drive أو أرسله لنفسك). */
     @PluginMethod
     public void exportBackup(PluginCall call) {
-        if (!guard(call)) return;
+        if (!needAuth(call)) return;
         try {
             File f = store().exportFile();
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);

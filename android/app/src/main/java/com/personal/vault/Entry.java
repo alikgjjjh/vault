@@ -1,5 +1,6 @@
 package com.personal.vault;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -14,6 +15,9 @@ public class Entry {
     public String domain = "";   // موقع ويب مثل example.com
     public String pkg = "";      // اسم حزمة تطبيق أندرويد
     public String notes = "";
+    public String type = "login";            // login | note | secret | card
+    public boolean fav;
+    public JSONArray fields = new JSONArray(); // [{label, value, hidden}]
     public long updated;
 
     public static Entry create() {
@@ -32,8 +36,42 @@ public class Entry {
         o.put("domain", domain);
         o.put("pkg", pkg);
         o.put("notes", notes);
+        o.put("type", type);
+        o.put("fav", fav);
+        o.put("fields", fields);
         o.put("updated", updated);
         return o;
+    }
+
+    /** بيانات وصفية فقط (بلا أي سر) للقائمة. */
+    public JSONObject toMeta() throws JSONException {
+        JSONObject o = new JSONObject();
+        o.put("id", id);
+        o.put("type", type);
+        o.put("title", title);
+        o.put("username", username);
+        o.put("domain", domain);
+        o.put("pkg", pkg);
+        o.put("fav", fav);
+        o.put("updated", updated);
+        return o;
+    }
+
+    private static JSONArray cleanFields(JSONArray in) {
+        JSONArray out = new JSONArray();
+        if (in == null) return out;
+        for (int i = 0; i < in.length() && out.length() < 30; i++) {
+            JSONObject f = in.optJSONObject(i);
+            if (f == null) continue;
+            try {
+                JSONObject c = new JSONObject();
+                c.put("label", f.optString("label", ""));
+                c.put("value", f.optString("value", ""));
+                c.put("hidden", f.optBoolean("hidden", false));
+                out.put(c);
+            } catch (JSONException ignored) { }
+        }
+        return out;
     }
 
     public static Entry fromJson(JSONObject o) {
@@ -45,6 +83,10 @@ public class Entry {
         e.domain = Entry.cleanDomain(o.optString("domain", ""));
         e.pkg = o.optString("pkg", "").trim();
         e.notes = o.optString("notes", "");
+        String t = o.optString("type", "login");
+        e.type = (t.equals("note") || t.equals("secret") || t.equals("card")) ? t : "login";
+        e.fav = o.optBoolean("fav", false);
+        e.fields = cleanFields(o.optJSONArray("fields"));
         e.updated = o.optLong("updated", System.currentTimeMillis());
         return e;
     }
@@ -65,6 +107,7 @@ public class Entry {
 
     /** هل يطابق هذا السجل الموقع/التطبيق المطلوب؟ */
     public boolean matches(String webDomain, String packageName) {
+        if (!"login".equals(type)) return false; // التعبئة لحسابات الدخول فقط
         if (pkg != null && !pkg.isEmpty() && pkg.equals(packageName)) return true;
         String w = cleanDomain(webDomain);
         if (!domain.isEmpty() && !w.isEmpty()) {

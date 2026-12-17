@@ -20,6 +20,27 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 public class MainActivity extends BridgeActivity {
+    private long leftAt;
+
+    /** نسجّل لحظة مغادرة التطبيق، وعند العودة نقفل الخزنة لو طالت المغادرة. */
+    @Override
+    public void onStop() {
+        super.onStop();
+        leftAt = System.currentTimeMillis();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        try {
+            if (leftAt > 0) {
+                long away = System.currentTimeMillis() - leftAt;
+                if (away >= VaultPrefs.lockAfterSec(this) * 1000L) VaultStore.get(this).lock();
+                leftAt = 0;
+            }
+        } catch (Throwable ignored) { }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(VaultPlugin.class);

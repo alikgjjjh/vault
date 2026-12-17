@@ -50,6 +50,8 @@ public final class VaultStore {
     private int iterations = ITERATIONS;
     private final List<Entry> entries = new ArrayList<>();
     private long lastActivity;
+    private long lastAuth;              // آخر تحقق (كلمة رئيسية أو بصمة)
+    private static final long AUTH_WINDOW_MS = 45_000L;
 
     private VaultStore(Context ctx) { this.ctx = ctx; }
 
@@ -69,9 +71,40 @@ public final class VaultStore {
 
     private void touch() { lastActivity = System.currentTimeMillis(); }
 
+    public synchronized void markAuth() { lastAuth = System.currentTimeMillis(); }
+
+    /** هل تحقق المستخدم قبل أقل من 45 ثانية؟ */
+    public synchronized boolean recentAuth() {
+        return key != null && System.currentTimeMillis() - lastAuth <= AUTH_WINDOW_MS;
+    }
+
+    public synchronized boolean verifyKey(byte[] k) {
+        return key != null && java.security.MessageDigest.isEqual(k, key);
+    }
+
+    public synchronized boolean verifyPassword(String pw) {
+        if (key == null) return false;
+        try {
+            byte[] d = derive(pw, salt, iterations);
+            boolean ok = java.security.MessageDigest.isEqual(d, key);
+            Arrays.fill(d, (byte) 0);
+            return ok;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public synchronized Entry get(String id) {
+        requireUnlocked();
+        touch();
+        for (Entry e : entries) if (e.id.equals(id)) return e;
+        return null;
+    }
+
     public synchronized void lock() {
         if (key != null) Arrays.fill(key, (byte) 0);
         key = null;
+        lastAuth = 0;
         entries.clear();
     }
 
@@ -85,6 +118,7 @@ public final class VaultStore {
         key = derive(password, salt, iterations);
         entries.clear();
         touch();
+        markAuth();
         save();
     }
 
@@ -101,6 +135,7 @@ public final class VaultStore {
             key = k;
             entries.addAll(list);
             touch();
+            markAuth();
             return true;
         } catch (Exception e) {
             return false;
@@ -120,6 +155,7 @@ public final class VaultStore {
             key = Arrays.copyOf(k, k.length);
             entries.addAll(list);
             touch();
+            markAuth();
             return true;
         } catch (Exception e) {
             return false;

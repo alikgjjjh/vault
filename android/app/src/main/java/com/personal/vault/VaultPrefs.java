@@ -24,4 +24,17 @@ final class VaultPrefs {
         if (p.length() > 40) p = p.substring(0, 40);
         sp(c).edit().putString("phrase", p.trim()).apply();
     }
+
+    /** يطلب بصمة/كلمة رئيسية قبل إظهار أي سر أو تعديله، حتى والخزنة مفتوحة. الافتراضي: مفعّل. */
+    static boolean revealAuth(Context c) { return sp(c).getBoolean("reveal_auth", true); }
+
+    static void setRevealAuth(Context c, boolean v) { sp(c).edit().putBoolean("reveal_auth", v).apply(); }
+
+    /** بعد كم ثانية من مغادرة التطبيق تُقفل الخزنة (0 = فوراً). */
+    static int lockAfterSec(Context c) { return sp(c).getInt("lock_after", 60); }
+
+    static void setLockAfterSec(Context c, int s) {
+        if (s != 0 && s != 30 && s != 60 && s != 300) s = 60;
+        sp(c).edit().putInt("lock_after", s).apply();
+    }
 }

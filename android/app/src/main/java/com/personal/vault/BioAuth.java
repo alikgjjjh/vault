@@ -50,6 +50,28 @@ final class BioAuth {
                 == BiometricManager.BIOMETRIC_SUCCESS;
     }
 
+    /** سبب عدم توفر البصمة، ليشرحه التطبيق للمستخدم. */
+    static String reason(Context c) {
+        if (Build.VERSION.SDK_INT < 30) return "old_android";
+        try {
+            return reason30(c);
+        } catch (Throwable t) {
+            return "unavailable";
+        }
+    }
+
+    @RequiresApi(30)
+    private static String reason30(Context c) {
+        BiometricManager m = c.getSystemService(BiometricManager.class);
+        if (m == null) return "no_hardware";
+        switch (m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)) {
+            case BiometricManager.BIOMETRIC_SUCCESS: return "ok";
+            case BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE: return "no_hardware";
+            case BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED: return "none_enrolled";
+            default: return "unavailable";
+        }
+    }
+
     static boolean enabled(Context c) { return new File(c.getFilesDir(), FILE).exists(); }
 
     static void disable(Context c) {
