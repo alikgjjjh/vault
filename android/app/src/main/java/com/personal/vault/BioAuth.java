@@ -38,9 +38,23 @@ final class BioAuth {
     interface Done { void done(boolean ok, byte[] key, String err); }
     private interface PromptCb { void result(boolean ok, Cipher c, String err); }
 
+    /** آخر خطأ تقني عند فحص البصمة (للتشخيص فقط). */
+    static volatile String lastError = "";
+
     static boolean supported(Context c) {
         if (Build.VERSION.SDK_INT < 30) return false;
-        return supported30(c);
+        try {
+            return supported30(c);
+        } catch (Throwable t) {
+            note(t);
+            return false;
+        }
+    }
+
+    private static void note(Throwable t) {
+        String m = t.getMessage();
+        if (m != null && m.length() > 90) m = m.substring(0, 90);
+        lastError = t.getClass().getSimpleName() + (m == null ? "" : ": " + m);
     }
 
     @RequiresApi(30)
@@ -56,6 +70,7 @@ final class BioAuth {
         try {
             return reason30(c);
         } catch (Throwable t) {
+            note(t);
             return "unavailable";
         }
     }

@@ -69,6 +69,7 @@ public class VaultPlugin extends Plugin {
         r.put("bioSupported", bs);
         r.put("bioEnabled", BioAuth.enabled(getContext()));
         r.put("bioReason", BioAuth.reason(getContext()));
+        r.put("bioDetail", BioAuth.lastError);
         r.put("revealAuth", VaultPrefs.revealAuth(getContext()));
         r.put("lockAfter", VaultPrefs.lockAfterSec(getContext()));
         r.put("strictFill", VaultPrefs.strictFill(getContext()));

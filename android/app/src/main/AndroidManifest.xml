@@ -66,4 +66,6 @@
 
     <!-- لا صلاحية إنترنت: التطبيق يعمل بلا اتصال تماماً -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- فحص البصمة وعرض نافذتها يتطلبان هذه الصلاحية -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>

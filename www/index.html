@@ -550,7 +550,7 @@ function viewSettings(){
     $app.innerHTML='';
     var bioCard=s.bioSupported
       ?'<div class="switch"><div><b>🖐 الفتح بالبصمة</b><p>تفتح بها الخزنة وتتحقق بها قبل إظهار الأسرار. تبقى الكلمة الرئيسية دائماً بديلاً. ولو أُضيفت بصمة جديدة للجوال تتعطل بصمة الخزنة تلقائياً.</p></div><input type="checkbox" id="bioSw"'+(s.bioEnabled?' checked':'')+'></div>'
-      :'<div class="reasonbox">🖐 البصمة غير متاحة: '+esc(BIO_REASON[s.bioReason]||BIO_REASON.unavailable)+'</div>';
+      :'<div class="reasonbox">🖐 البصمة غير متاحة: '+esc(BIO_REASON[s.bioReason]||BIO_REASON.unavailable)+(s.bioDetail?'<div class="ltr" style="font-size:12px;margin-top:6px;opacity:.8">'+esc(s.bioDetail)+'</div>':'')+'</div>';
     $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">← رجوع</button></div><h1>الإعدادات</h1>'
      +'<div class="card"><h2>الأمان</h2>'
      +bioCard
