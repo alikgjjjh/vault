@@ -17,6 +17,8 @@ public class Entry {
     public String notes = "";
     public String type = "login";            // login | note | secret | card
     public boolean fav;
+    public String folder = "";               // مجلد اختياري للتنظيم
+    public long deleted;                     // 0 = نشط، وإلا وقت النقل إلى السلة
     public JSONArray fields = new JSONArray(); // [{label, value, hidden}]
     public long updated;
 
@@ -38,6 +40,8 @@ public class Entry {
         o.put("notes", notes);
         o.put("type", type);
         o.put("fav", fav);
+        o.put("folder", folder);
+        o.put("deleted", deleted);
         o.put("fields", fields);
         o.put("updated", updated);
         return o;
@@ -53,6 +57,8 @@ public class Entry {
         o.put("domain", domain);
         o.put("pkg", pkg);
         o.put("fav", fav);
+        o.put("folder", folder);
+        o.put("deleted", deleted);
         o.put("updated", updated);
         return o;
     }
@@ -86,6 +92,9 @@ public class Entry {
         String t = o.optString("type", "login");
         e.type = (t.equals("note") || t.equals("secret") || t.equals("card")) ? t : "login";
         e.fav = o.optBoolean("fav", false);
+        String fo = o.optString("folder", "").trim();
+        e.folder = fo.length() > 40 ? fo.substring(0, 40) : fo;
+        e.deleted = Math.max(0L, o.optLong("deleted", 0L));
         e.fields = cleanFields(o.optJSONArray("fields"));
         e.updated = o.optLong("updated", System.currentTimeMillis());
         return e;
@@ -107,6 +116,7 @@ public class Entry {
 
     /** هل يطابق هذا السجل الموقع/التطبيق المطلوب؟ */
     public boolean matches(String webDomain, String packageName) {
+        if (deleted > 0) return false;            // ما في السلة لا يُعبّأ
         if (!"login".equals(type)) return false; // التعبئة لحسابات الدخول فقط
         if (pkg != null && !pkg.isEmpty() && pkg.equals(packageName)) return true;
         String w = cleanDomain(webDomain);

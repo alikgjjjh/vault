@@ -28,7 +28,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.io.FileOutputStream;
 
 @CapacitorPlugin(name = "Vault")
@@ -194,6 +197,62 @@ public class VaultPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("get_failed");
         }
+    }
+
+    /** فحص صحة كلمات المرور: يعيد معرّفات فقط (بلا أي سر)، بعد تحقق حديث. */
+    @PluginMethod
+    public void health(PluginCall call) {
+        if (!needAuth(call)) return;
+        try {
+            HashMap<String, List<String>> byPw = new HashMap<>();
+            JSArray weak = new JSArray();
+            JSArray old = new JSArray();
+            JSArray reused = new JSArray();
+            long now = System.currentTimeMillis();
+            long sixMonths = 180L * 24L * 3600L * 1000L;
+            for (Entry e : store().list()) {
+                if (!"login".equals(e.type) || e.deleted > 0) continue;
+                String pw = e.password == null ? "" : e.password;
+                if (pw.isEmpty()) continue;
+                if (isWeakPassword(pw)) weak.put(e.id);
+                if (now - e.updated > sixMonths) old.put(e.id);
+                List<String> ids = byPw.get(pw);
+                if (ids == null) { ids = new ArrayList<>(); byPw.put(pw, ids); }
+                ids.add(e.id);
+            }
+            for (List<String> ids : byPw.values()) {
+                if (ids.size() > 1) for (String id : ids) reused.put(id);
+            }
+            JSObject r = new JSObject();
+            r.put("weak", weak);
+            r.put("old", old);
+            r.put("reused", reused);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("health_failed");
+        }
+    }
+
+    private static boolean isWeakPassword(String p) {
+        if (p.length() < 10) return true;
+        int classes = 0;
+        boolean lower = false, upper = false, digit = false, other = false;
+        for (int i = 0; i < p.length(); i++) {
+            char c = p.charAt(i);
+            if (c >= 'a' && c <= 'z') lower = true;
+            else if (c >= 'A' && c <= 'Z') upper = true;
+            else if (c >= '0' && c <= '9') digit = true;
+            else other = true;
+        }
+        if (lower) classes++;
+        if (upper) classes++;
+        if (digit) classes++;
+        if (other) classes++;
+        if (classes < 2 && p.length() < 16) return true;
+        for (int i = 0; i + 2 < p.length(); i++) {
+            if (p.charAt(i) == p.charAt(i + 1) && p.charAt(i) == p.charAt(i + 2)) return true;
+        }
+        return false;
     }
 
     @PluginMethod
