@@ -27,17 +27,21 @@ jobs:
       - name: Sync web assets into Android project
         run: npx cap sync android
 
-      - name: Decode private signing key (only if provided)
-        id: signing
+      - name: Use private signing key only if it is complete and valid
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            echo "Using private signing key from secrets"
+          KS="$RUNNER_TEMP/release.keystore"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ] \
+             && echo "$KEYSTORE_BASE64" | base64 -d > "$KS" 2>/dev/null \
+             && keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            echo "KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+            echo "Using the private signing key from secrets"
           else
-            echo "No private key in secrets: using the fixed key stored in the private repo"
+            echo "Secrets missing or invalid: using the fixed key stored in the private repo"
           fi
 
       - name: Build release APK
