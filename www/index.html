@@ -166,6 +166,13 @@ body.has-tabs .fab{bottom:calc(env(safe-area-inset-bottom) + 92px)}
 .attrow button{padding:4px 8px;box-shadow:none}
 .viewer{flex-direction:column;gap:12px}
 .viewer img{max-width:100%;max-height:78vh;border-radius:14px;object-fit:contain}
+
+.item .chk{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:#06281c}
+.item.sel{border-color:var(--accent);background:linear-gradient(180deg,#163a2d,#12261f)}
+.item.sel .chk{background:var(--accent);border-color:var(--accent)}
+.selbar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:9;display:flex;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--accent);border-radius:20px;padding:10px;box-shadow:0 10px 30px #000a;animation:fadeUp .2s ease}
+.selbar b{flex:1;padding-inline-start:6px}
+.selbar button{padding:10px 12px;box-shadow:none;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -455,12 +462,13 @@ var entries=[],query='',filter='all',view='',timers=[],st0={},totpT=null;
 function clearTimers(){timers.forEach(clearTimeout);timers=[];}
 function later(fn,ms){var t=setTimeout(fn,ms);timers.push(t);return t}
 var TABS={list:1,journal:1,gen:1,settings:1},LEVEL1={journal:1,gen:1,settings:1},AUTHV={unlock:1,setup:1,bio:1,restore:1};
+var selMode=false,sel={};
 var depth=0,ignorePops=0,navPop=false,curBack=null,entryFrom='',sortMode='name';
 function setBack(fn){curBack=fn}
 function goBack(){if(depth>0)history.back();else if(curBack)curBack()}
 function skipPops(n){ignorePops++;history.go(-n);setTimeout(function(){ignorePops=0},700)}
 function setView(v){
-  var prev=view,np=navPop;navPop=false;
+  var prev=view,np=navPop;navPop=false;if(v!=='list'){selMode=false;sel={};var sbx=document.getElementById('selbar');if(sbx)sbx.remove()}
   view=v;clearTimers();clearInterval(totpT);totpT=null;window.scrollTo(0,0);
   var dir=np?'back':'tab';
   if(!np){
@@ -476,6 +484,7 @@ function setView(v){
   showTabs(v);
 }
 window.__back=function(){
+  if(selMode&&view==='list'&&!document.querySelector('.modal')){selMode=false;sel={};viewList();return true}
   var m=document.querySelector('.modal');
   if(m){var cx=m.querySelector('#mno,#cno,#ino,#vno,#cancel');if(cx)cx.click();else m.remove();return true}
   if(view==='list'||AUTHV[view]||!curBack)return false;
@@ -715,7 +724,7 @@ function viewList(){
    +'<div class="top"><div class="hd">'+LOGO.replace('width="72" height="72"','width="40" height="40"').replace('class="logo"','style="margin:0"')+'<div><h1>خزنتي</h1><div class="sub">'+act.length+' عنصر محمي</div></div></div><div class="row">'
    +'<button class="sec ib" id="lock" title="قفل">'+I('lock',21)+'</button></div></div>'
    +bannerHtml()
-   +'<div class="row" style="align-items:center"><div class="search" style="flex:1">'+I('search',19)+'<input id="q" placeholder="ابحث بالاسم أو الموقع..." value="'+esc(query)+'"></div><button class="sec ib" id="sort" title="ترتيب">'+I('sort',20)+'</button></div>'
+   +'<div class="row" style="align-items:center"><div class="search" style="flex:1">'+I('search',19)+'<input id="q" placeholder="ابحث بالاسم أو الموقع..." value="'+esc(query)+'"></div><button class="sec ib" id="sort" title="ترتيب">'+I('sort',20)+'</button><button class="sec ib" id="selb" title="تحديد">'+I('check',20)+'</button></div>'
    +'<div class="chips">'+chips.map(function(c){return '<button class="chip'+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'">'+I(c[2],16)+esc(c[1])+(counts[c[0]]?' <span style="opacity:.7">'+counts[c[0]]+'</span>':'')+'</button>'}).join('')+'</div>'
    +'<div id="list"></div>'
    +'<button class="fab" id="add" title="إضافة">'+I('plus',30)+'</button></div>'));
@@ -741,10 +750,16 @@ function viewList(){
       var sub=e.type==='login'?(e.username||'—'):t.name;
       var av=e.type==='login'?esc(name.trim().charAt(0).toUpperCase()):I(t.icon,24);
       var h=hue(name),avs=e.type==='login'?' style="background:linear-gradient(135deg,hsl('+h+' 55% 48%),hsl('+((h+40)%360)+' 55% 32%))"':'';
-      return '<div class="item" data-id="'+esc(e.id)+'" style="animation-delay:'+Math.min(ix,8)*30+'ms"><div class="avatar'+(e.type==='login'?'':' av-'+e.type)+'"'+avs+'>'+av+'</div>'
+      return '<div class="item'+(sel[e.id]?' sel':'')+'" data-id="'+esc(e.id)+'" style="animation-delay:'+Math.min(ix,8)*30+'ms">'+(selMode?'<span class="chk">'+(sel[e.id]?I('check',16):'')+'</span>':'')+'<div class="avatar'+(e.type==='login'?'':' av-'+e.type)+'"'+avs+'>'+av+'</div>'
         +'<div style="min-width:0"><div class="t">'+esc(name)+(e.fav?I('star',15):'')+(e.attn?' <span style="color:var(--mute)">'+I('clip',14)+'</span>':'')+'</div><div class="s ltr">'+esc(sub)+'</div></div><span class="chev">'+I('chev',20)+'</span></div>';
     }).join('');
-    Array.prototype.forEach.call(box.querySelectorAll('.item'),function(n){n.onclick=function(){viewEntry(n.dataset.id)}});
+    Array.prototype.forEach.call(box.querySelectorAll('.item'),function(n){n.onclick=function(){
+      if(!selMode)return viewEntry(n.dataset.id);
+      if(sel[n.dataset.id])delete sel[n.dataset.id];else sel[n.dataset.id]=1;
+      n.classList.toggle('sel',!!sel[n.dataset.id]);
+      var c=n.querySelector('.chk');if(c)c.innerHTML=sel[n.dataset.id]?I('check',16):'';
+      drawBar();
+    }});
     var em=$('#empty');
     if(em)em.onclick=function(){
       if(!confirm('حذف كل عناصر السلة نهائياً؟ لا يمكن التراجع.'))return;
@@ -754,7 +769,44 @@ function viewList(){
       }).then(function(){toast('تم إفراغ السلة');route()}).catch(function(x){if(isLocked(x))route()});
     };
   }
-  draw();
+  function drawBar(){
+    var old=document.getElementById('selbar');if(old)old.remove();
+    if(!selMode)return;
+    var n=Object.keys(sel).length,inTrash=filter==='trash',b=document.createElement('div');
+    b.id='selbar';b.className='selbar';
+    b.innerHTML='<b>'+n+' محدد</b>'+(inTrash
+      ?'<button class="sec" data-a="restore">استرجاع</button><button class="danger" data-a="purge">حذف نهائي</button>'
+      :'<button class="sec" data-a="fav">'+I('star',15)+'</button><button class="sec" data-a="folder">'+I('folder',15)+' مجلد</button><button class="danger" data-a="trash">'+I('trash',15)+'</button>')
+      +'<button class="sec" data-a="x">'+I('x',15)+'</button>';
+    document.body.appendChild(b);
+    Array.prototype.forEach.call(b.querySelectorAll('button'),function(btn){btn.onclick=function(){bulk(this.dataset.a)}});
+  }
+  function bulkRun(fn,msg){
+    var ids=Object.keys(sel);
+    authed(function(){return ids.reduce(function(p,id){return p.then(function(){return fn(id)})},Promise.resolve())})
+      .then(function(){toast(msg);selMode=false;sel={};reloadThen(viewList)}).catch(function(x){if(isLocked(x))route()});
+  }
+  function editEach(mut){return function(id){return V.get({id:id}).then(function(e){var o=mut(e);return V.save({entry:o})})}}
+  function bulk(a){
+    var ids=Object.keys(sel);
+    if(a==='x'){selMode=false;sel={};return viewList()}
+    if(!ids.length)return toast('حدّد عنصراً أولاً');
+    if(a==='trash'){if(!confirm('نقل '+ids.length+' عنصر إلى السلة؟'))return;return bulkRun(editEach(function(e){e.deleted=Date.now();return e}),'نُقلت إلى السلة')}
+    if(a==='restore')return bulkRun(editEach(function(e){e.deleted=0;return e}),'تم الاسترجاع');
+    if(a==='purge'){if(!confirm('حذف '+ids.length+' عنصر نهائياً؟ لا يمكن التراجع.'))return;return bulkRun(function(id){return V.remove({id:id})},'تم الحذف النهائي')}
+    if(a==='fav'){
+      var allFav=ids.every(function(id){var m=entries.find(function(x){return x.id===id});return m&&m.fav});
+      return bulkRun(editEach(function(e){e.fav=!allFav;return e}),allFav?'أُزيلت من المفضلة':'أُضيفت للمفضلة');
+    }
+    if(a==='folder'){
+      var m=el('<div class="modal"><div class="card"><h2>'+I('folder',19)+'نقل إلى مجلد</h2><p>اكتب اسم المجلد، أو اتركه فارغاً لإخراجها من أي مجلد.</p><input id="bf" list="bfl" maxlength="40"><datalist id="bfl">'+folderList().map(function(f){return '<option value="'+esc(f)+'">'}).join('')+'</datalist><div class="row" style="margin-top:12px"><button id="bgo">نقل</button><button class="sec" id="cno">إلغاء</button></div></div></div>');
+      document.body.appendChild(m);
+      m.querySelector('#cno').onclick=function(){m.remove()};
+      m.querySelector('#bgo').onclick=function(){var f=m.querySelector('#bf').value.trim().slice(0,40);m.remove();bulkRun(editEach(function(e){e.folder=f;return e}),'تم النقل')};
+    }
+  }
+  $('#selb').onclick=function(){selMode=!selMode;sel={};viewList()};
+  draw();drawBar();
   if($('#bk'))$('#bk').onclick=function(){authed(function(){return V.exportBackup()}).then(function(){st0.lastBackup=Date.now();toast('اختر مكان حفظ النسخة');viewList()}).catch(function(x){if(isLocked(x))route()})};
   $('#q').addEventListener('input',function(){query=this.value;draw()});
   Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){c.onclick=function(){filter=this.dataset.f;viewList()}});
