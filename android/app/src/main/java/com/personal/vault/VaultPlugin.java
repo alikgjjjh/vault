@@ -209,7 +209,7 @@ public class VaultPlugin extends Plugin {
                 call.reject("reauth", "reauth");
                 return;
             }
-            call.resolve(new JSObject(e.toJson().toString()));
+            call.resolve(new JSObject(e.toJsonLite().toString()));
         } catch (Exception e) {
             call.reject("get_failed");
         }
@@ -316,8 +316,12 @@ public class VaultPlugin extends Plugin {
             JSObject o = call.getObject("entry");
             Entry e = Entry.fromJson(o);
             if (o.optString("id", "").isEmpty()) e.id = Entry.create().id;
+            e.mergeAttsFrom(store().get(e.id));
+            long total = 0;
+            for (int i = 0; i < e.atts.length(); i++) total += e.atts.optJSONObject(i).optString("data", "").length();
+            if (total > 14_000_000L) { call.reject("too_big", "too_big"); return; }
             store().put(e);
-            call.resolve(new JSObject(e.toJson().toString()));
+            call.resolve(new JSObject(e.toJsonLite().toString()));
         } catch (Exception e) {
             call.reject("save_failed");
         }
@@ -572,5 +576,65 @@ public class VaultPlugin extends Plugin {
             r.put("count", n);
             call.resolve(r);
         }).start();
+    }
+
+    // ---------- المرفقات ----------
+
+    /** محتوى مرفق واحد (base64) للعرض داخل الواجهة، بعد تحقق حديث. */
+    @PluginMethod
+    public void getAttachment(PluginCall call) {
+        if (!needAuth(call)) return;
+        try {
+            Entry e = store().get(call.getString("id", ""));
+            if (e == null) { call.reject("not_found"); return; }
+            if ("journal".equals(e.type) && VaultPrefs.journalLock(getContext()) && !store().recentAuth(10000L)) {
+                call.reject("reauth", "reauth");
+                return;
+            }
+            org.json.JSONObject a = e.findAtt(call.getString("attId", ""));
+            if (a == null) { call.reject("not_found"); return; }
+            JSObject r = new JSObject();
+            r.put("name", a.optString("name"));
+            r.put("mime", a.optString("mime"));
+            r.put("data", a.optString("data"));
+            call.resolve(r);
+        } catch (Exception ex) {
+            call.reject("get_failed");
+        }
+    }
+
+    /** يفتح مرفقاً (PDF مثلاً) في تطبيق خارجي. يُكتب مؤقتاً في الذاكرة المؤقتة ويُمسح لاحقاً. */
+    @PluginMethod
+    public void openAttachment(PluginCall call) {
+        if (!needAuth(call)) return;
+        try {
+            Entry e = store().get(call.getString("id", ""));
+            org.json.JSONObject a = e == null ? null : e.findAtt(call.getString("attId", ""));
+            if (a == null) { call.reject("not_found"); return; }
+            byte[] bytes = android.util.Base64.decode(a.optString("data"), android.util.Base64.DEFAULT);
+            File dir = new File(getContext().getCacheDir(), "att");
+            wipeAttCache(getContext());
+            if (!dir.exists() && !dir.mkdirs()) { call.reject("open_failed"); return; }
+            String safe = a.optString("name", "file").replaceAll("[^\\p{L}\\p{N}._-]", "_");
+            if (safe.isEmpty()) safe = "file";
+            File f = new File(dir, safe);
+            try (FileOutputStream fo = new FileOutputStream(f)) { fo.write(bytes); }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(uri, a.optString("mime", "application/octet-stream"));
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(Intent.createChooser(view, "فتح المرفق"));
+            call.resolve();
+        } catch (Exception ex) {
+            call.reject("open_failed");
+        }
+    }
+
+    static void wipeAttCache(android.content.Context c) {
+        try {
+            File dir = new File(c.getCacheDir(), "att");
+            File[] fs = dir.listFiles();
+            if (fs != null) for (File f : fs) f.delete();
+        } catch (Throwable ignored) { }
     }
 }

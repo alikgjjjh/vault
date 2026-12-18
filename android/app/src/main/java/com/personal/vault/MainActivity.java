@@ -37,7 +37,7 @@ public class MainActivity extends BridgeActivity {
         try {
             if (leftAt > 0) {
                 long away = System.currentTimeMillis() - leftAt;
-                if (away >= VaultPrefs.lockAfterSec(this) * 1000L) VaultStore.get(this).lock();
+                if (away >= VaultPrefs.lockAfterSec(this) * 1000L) { VaultStore.get(this).lock(); VaultPlugin.wipeAttCache(this); }
                 leftAt = 0;
             }
         } catch (Throwable ignored) { }
@@ -49,6 +49,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         // منع لقطات الشاشة وإخفاء المحتوى في قائمة التطبيقات الأخيرة
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+        VaultPlugin.wipeAttCache(this);
         askNotificationsOnce();
         showCrashReportIfAny();
         installBack();

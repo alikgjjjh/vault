@@ -15,7 +15,7 @@ public class Entry {
     public String domain = "";   // موقع ويب مثل example.com
     public String pkg = "";      // اسم حزمة تطبيق أندرويد
     public String notes = "";
-    public String type = "login";            // login | note | secret | card | journal
+    public String type = "login";            // login | note | secret | card | journal | contact | doc
     public boolean fav;
     public String folder = "";               // مجلد اختياري للتنظيم
     public String day = "";                  // تاريخ اليومية YYYY-MM-DD (لنوع journal)
@@ -23,7 +23,12 @@ public class Entry {
     public long deleted;                     // 0 = نشط، وإلا وقت النقل إلى السلة
     public JSONArray history = new JSONArray(); // كلمات مرور سابقة [{password, at}]
     public JSONArray fields = new JSONArray(); // [{label, value, hidden}]
+    public JSONArray atts = new JSONArray();   // مرفقات مشفّرة داخل الخزنة [{id, name, mime, size, data(base64)}]
+    public JSONArray tags = new JSONArray();   // وسوم نصية
     public long updated;
+
+    public static final int MAX_ATTS = 12;
+    public static final int MAX_ATT_B64 = 4_200_000; // ≈ 3 MB بعد فك الترميز
 
     public static Entry create() {
         Entry e = new Entry();
@@ -49,8 +54,57 @@ public class Entry {
         o.put("deleted", deleted);
         o.put("history", history);
         o.put("fields", fields);
+        o.put("tags", tags);
+        o.put("atts", atts);
         o.put("updated", updated);
         return o;
+    }
+
+    /** نسخة للواجهة: المرفقات بأسمائها وأحجامها فقط، بلا محتواها. */
+    public JSONObject toJsonLite() throws JSONException {
+        JSONObject o = toJson();
+        JSONArray lite = new JSONArray();
+        for (int i = 0; i < atts.length(); i++) {
+            JSONObject a = atts.optJSONObject(i);
+            if (a == null) continue;
+            JSONObject c = new JSONObject();
+            c.put("id", a.optString("id", ""));
+            c.put("name", a.optString("name", ""));
+            c.put("mime", a.optString("mime", ""));
+            c.put("size", a.optLong("size", 0L));
+            lite.put(c);
+        }
+        o.put("atts", lite);
+        return o;
+    }
+
+    /** يعيد المرفق (كاملاً) بمعرّفه أو null. */
+    public JSONObject findAtt(String attId) {
+        for (int i = 0; i < atts.length(); i++) {
+            JSONObject a = atts.optJSONObject(i);
+            if (a != null && a.optString("id", "").equals(attId)) return a;
+        }
+        return null;
+    }
+
+    /** مرفق بلا محتوى (جاء من الواجهة) يأخذ محتواه من النسخة المخزّنة، وإلا يُحذف. */
+    public void mergeAttsFrom(Entry old) {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < atts.length(); i++) {
+            JSONObject a = atts.optJSONObject(i);
+            if (a == null) continue;
+            try {
+                if (a.optString("data", "").isEmpty()) {
+                    JSONObject o = old == null ? null : old.findAtt(a.optString("id", ""));
+                    if (o == null) continue;
+                    a.put("data", o.optString("data", ""));
+                    a.put("size", o.optLong("size", 0L));
+                    a.put("mime", o.optString("mime", ""));
+                }
+                out.put(a);
+            } catch (JSONException ignored) { }
+        }
+        atts = out;
     }
 
     /** بيانات وصفية فقط (بلا أي سر) للقائمة. */
@@ -67,8 +121,58 @@ public class Entry {
         o.put("day", day);
         o.put("mood", mood);
         o.put("deleted", deleted);
+        o.put("tags", tags);
+        o.put("attn", atts.length());
         o.put("updated", updated);
         return o;
+    }
+
+    private static JSONArray cleanTags(JSONArray in) {
+        JSONArray out = new JSONArray();
+        if (in == null) return out;
+        for (int i = 0; i < in.length() && out.length() < 8; i++) {
+            String t = in.optString(i, "").trim();
+            if (t.isEmpty()) continue;
+            if (t.length() > 20) t = t.substring(0, 20);
+            boolean dup = false;
+            for (int j = 0; j < out.length(); j++) if (out.optString(j).equalsIgnoreCase(t)) dup = true;
+            if (!dup) out.put(t);
+        }
+        return out;
+    }
+
+    private static String cleanMime(String m) {
+        if (m == null) return "application/octet-stream";
+        m = m.trim().toLowerCase();
+        if (m.equals("image/jpeg") || m.equals("image/png") || m.equals("image/webp") || m.equals("image/gif")
+                || m.equals("application/pdf") || m.equals("text/plain")) return m;
+        return "application/octet-stream";
+    }
+
+    private static JSONArray cleanAtts(JSONArray in) {
+        JSONArray out = new JSONArray();
+        if (in == null) return out;
+        for (int i = 0; i < in.length() && out.length() < MAX_ATTS; i++) {
+            JSONObject a = in.optJSONObject(i);
+            if (a == null) continue;
+            try {
+                String id = a.optString("id", "").replaceAll("[^A-Za-z0-9_-]", "");
+                if (id.isEmpty()) id = UUID.randomUUID().toString();
+                String data = a.optString("data", "");
+                if (data.length() > MAX_ATT_B64) continue;
+                String name = a.optString("name", "ملف").trim();
+                if (name.length() > 80) name = name.substring(0, 80);
+                if (name.isEmpty()) name = "ملف";
+                JSONObject c = new JSONObject();
+                c.put("id", id);
+                c.put("name", name);
+                c.put("mime", cleanMime(a.optString("mime", "")));
+                c.put("size", a.optLong("size", 0L));
+                c.put("data", data);
+                out.put(c);
+            } catch (JSONException ignored) { }
+        }
+        return out;
     }
 
     private static JSONArray cleanFields(JSONArray in) {
@@ -114,7 +218,8 @@ public class Entry {
         e.pkg = o.optString("pkg", "").trim();
         e.notes = o.optString("notes", "");
         String t = o.optString("type", "login");
-        e.type = (t.equals("note") || t.equals("secret") || t.equals("card") || t.equals("journal")) ? t : "login";
+        e.type = (t.equals("note") || t.equals("secret") || t.equals("card") || t.equals("journal")
+                || t.equals("contact") || t.equals("doc")) ? t : "login";
         e.fav = o.optBoolean("fav", false);
         String fo = o.optString("folder", "").trim();
         e.folder = fo.length() > 40 ? fo.substring(0, 40) : fo;
@@ -124,6 +229,8 @@ public class Entry {
         e.mood = Math.max(0, Math.min(5, o.optInt("mood", 0)));
         e.fields = cleanFields(o.optJSONArray("fields"));
         e.history = cleanHistory(o.optJSONArray("history"));
+        e.tags = cleanTags(o.optJSONArray("tags"));
+        e.atts = cleanAtts(o.optJSONArray("atts"));
         e.updated = o.optLong("updated", System.currentTimeMillis());
         return e;
     }
