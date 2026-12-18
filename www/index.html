@@ -124,6 +124,35 @@ button.sec.bio{gap:10px}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700}
 .pill.on{background:#12382b;color:#8be8b9}
 .pill.off{background:#3a2f12;color:var(--warn)}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;gap:4px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(180deg,#0f131ad0,#0b0e14f4);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabbar .tab{flex:1;flex-direction:column;gap:3px;padding:8px 4px;background:transparent;border-radius:16px;color:var(--mute);box-shadow:none;font-size:11.5px;font-weight:600;transition:color .2s,background .2s}
+.tabbar .tab.on{color:var(--accent);background:#3fcf8e1a}
+.tabbar .tab .i{transition:transform .2s}
+.tabbar .tab.on .i{transform:translateY(-1px) scale(1.1)}
+body.has-tabs{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
+body.has-tabs .fab{bottom:calc(env(safe-area-inset-bottom) + 92px)}
+#app[data-dir="fwd"]>div{animation:inL .3s cubic-bezier(.2,.8,.2,1)}
+#app[data-dir="back"]>div{animation:inR .3s cubic-bezier(.2,.8,.2,1)}
+#app[data-dir="tab"]>div{animation:fadeUp .24s ease}
+@keyframes inL{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.jgroup{color:var(--mute);font-size:13px;font-weight:700;margin:18px 4px 6px}
+.jitem{display:flex;gap:14px;align-items:center;background:linear-gradient(180deg,var(--s1),#131922);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:8px 0;cursor:pointer;animation:pop .3s both;transition:transform .12s}
+.jitem:active{transform:scale(.985)}
+.jdate{width:54px;flex:0 0 auto;text-align:center;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:6px 0}
+.jdate b{display:block;font-size:20px;line-height:1.15}
+.jdate span{font-size:11.5px;color:var(--mute)}
+.jitem .t{font-weight:700}
+.jitem .s{color:var(--mute);font-size:13px;margin-top:2px}
+.jitem .mood{margin-inline-start:auto;font-size:24px}
+.moodpick{display:flex;gap:8px}
+.moodpick button{flex:1;background:var(--s2);border:1px solid var(--line);box-shadow:none;font-size:26px;padding:10px 0;filter:grayscale(.8);opacity:.65}
+.moodpick button.on{border-color:var(--accent);filter:none;opacity:1;background:#143a2d}
+.jtext{white-space:pre-wrap;line-height:2;font-size:16.5px;word-break:break-word}
+#jtext{min-height:44vh}
+.streak{display:inline-flex;align-items:center;gap:6px;background:#3a2f12;color:var(--warn);border-radius:20px;padding:3px 11px;font-size:12.5px;font-weight:700}
 </style>
 </head>
 <body>
@@ -170,7 +199,7 @@ function makeMock(){
     unlock:function(o){var r=chk(o.password,false);return wait(r)},
     pickText:function(){return window.__csv?wait({text:window.__csv}):Promise.reject({message:'cancelled'})},
     lock:function(){st.unlocked=false;return wait({})},
-    list:function(){return st.unlocked?wait({entries:st.entries.map(function(e){return {id:e.id,type:e.type,title:e.title,username:e.username,domain:e.domain,pkg:e.pkg,fav:e.fav,folder:e.folder||'',deleted:e.deleted||0,updated:e.updated||0}})}):err('locked')},
+    list:function(){return st.unlocked?wait({entries:st.entries.map(function(e){return {id:e.id,type:e.type,title:e.title,username:e.username,domain:e.domain,pkg:e.pkg,fav:e.fav,folder:e.folder||'',deleted:e.deleted||0,updated:e.updated||0,day:e.day||'',mood:e.mood||0}})}):err('locked')},
     get:function(o){if(!st.unlocked)return err('locked');if(!fresh())return err('reauth');return wait(JSON.parse(JSON.stringify(st.entries.find(function(x){return x.id===o.id}))))},
     save:function(o){if(!st.unlocked)return err('locked');if(!fresh())return err('reauth');var e=o.entry;if(!e.id)e.id=String(Math.random());
       var i=st.entries.findIndex(function(x){return x.id===e.id});if(i>=0)st.entries[i]=e;else st.entries.push(e);return wait(e)},
@@ -235,7 +264,9 @@ var IC={
  down:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
  pulse:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
- undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/>'
+ undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/>',
+ book:'<path d="M5 4.5h10.5A2.5 2.5 0 0 1 18 7v13H7.5A2.5 2.5 0 0 1 5 17.5z"/><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H18M9 8.5h5"/>',
+ sort:'<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>'
 };
 function I(n,sz){sz=sz||20;return '<svg class="i" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(IC[n]||'')+'</svg>'}
 
@@ -247,8 +278,10 @@ var TYPES={
   login:{name:'كلمة مرور',icon:'key',hint:'حساب موقع أو تطبيق'},
   note:{name:'ملاحظة سرية',icon:'note',hint:'نص حر محمي'},
   secret:{name:'سر أو رمز',icon:'secret',hint:'مفتاح، رمز، عبارة استرجاع'},
-  card:{name:'بطاقة',icon:'card',hint:'بطاقة مصرفية'}
+  card:{name:'بطاقة',icon:'card',hint:'بطاقة مصرفية'},
+  journal:{name:'يومية',icon:'book',hint:''}
 };
+function mainTypes(){return Object.keys(TYPES).filter(function(t){return t!=='journal'})}
 var TEMPLATES={
   login:[],note:[],
   secret:[{label:'القيمة',value:'',hidden:true}],
@@ -390,7 +423,46 @@ function importFlow(){
 var entries=[],query='',filter='all',view='',timers=[],st0={},totpT=null;
 function clearTimers(){timers.forEach(clearTimeout);timers=[];}
 function later(fn,ms){var t=setTimeout(fn,ms);timers.push(t);return t}
-function setView(v){view=v;clearTimers();clearInterval(totpT);totpT=null;window.scrollTo(0,0)}
+var TABS={list:1,journal:1,gen:1,settings:1},LEVEL1={journal:1,gen:1,settings:1},AUTHV={unlock:1,setup:1,bio:1,restore:1};
+var depth=0,ignorePops=0,navPop=false,curBack=null,entryFrom='',sortMode='name';
+function setBack(fn){curBack=fn}
+function goBack(){if(depth>0)history.back();else if(curBack)curBack()}
+function skipPops(n){ignorePops++;history.go(-n);setTimeout(function(){ignorePops=0},700)}
+function setView(v){
+  var prev=view,np=navPop;navPop=false;
+  view=v;clearTimers();clearInterval(totpT);totpT=null;window.scrollTo(0,0);
+  var dir=np?'back':'tab';
+  if(!np){
+    if(v==='list'||AUTHV[v]){if(depth>0){skipPops(depth);depth=0;dir='back'}}
+    else if(LEVEL1[v]){
+      if(depth===0){history.pushState({d:1},'');depth=1}
+      else if(depth>1){skipPops(depth-1);depth=1}
+    }else if(prev===v){history.replaceState({d:depth},'')}
+    else{history.pushState({d:depth+1},'');depth++;dir='fwd'}
+  }
+  curBack=LEVEL1[v]?viewList:null;
+  document.getElementById('app').dataset.dir=dir;
+  showTabs(v);
+}
+window.addEventListener('popstate',function(){
+  if(ignorePops>0){ignorePops--;return}
+  if(depth>0)depth--;
+  if(curBack){navPop=true;setTimeout(function(){navPop=false},1500);curBack()}
+});
+function showTabs(v){
+  var nav=document.getElementById('tabbar');
+  if(!nav){
+    nav=document.createElement('nav');nav.id='tabbar';nav.className='tabbar hidden';
+    nav.innerHTML=[['list','الخزنة','shield'],['journal','اليوميات','book'],['gen','المولّد','dice'],['settings','الإعدادات','gear']].map(function(t){
+      return '<button class="tab" data-tab="'+t[0]+'">'+I(t[2],22)+'<span>'+t[1]+'</span></button>'}).join('');
+    nav.onclick=function(ev){var b=ev.target.closest('.tab');if(b)tabGo(b.dataset.tab)};
+    document.body.appendChild(nav);
+  }
+  var on=!!TABS[v];
+  nav.classList.toggle('hidden',!on);document.body.classList.toggle('has-tabs',on);
+  Array.prototype.forEach.call(nav.querySelectorAll('.tab'),function(b){b.classList.toggle('on',b.dataset.tab===v)});
+}
+function tabGo(t){if(t===view)return;({list:viewList,journal:viewJournal,gen:viewGenerator,settings:viewSettings})[t]()}
 
 var lockWatch=null;
 function startLockWatch(){
@@ -557,27 +629,25 @@ function viewUnlock(st){
 
 // ---------- القائمة ----------
 function viewList(){
-  setView('list');
+  setView('list');entryFrom='';
   $app.innerHTML='';
   var all=entries;
-  var act=all.filter(function(e){return !e.deleted});
+  var act=all.filter(function(e){return !e.deleted&&e.type!=='journal'});
   var trash=all.filter(function(e){return e.deleted>0});
   var folders=[];act.forEach(function(e){if(e.folder&&folders.indexOf(e.folder)<0)folders.push(e.folder)});
   folders.sort(function(a,b){return a.localeCompare(b,'ar')});
   if((filter==='trash'&&!trash.length)||(filter.indexOf('f:')===0&&folders.indexOf(filter.slice(2))<0))filter='all';
   var counts={all:act.length,fav:act.filter(function(e){return e.fav}).length,trash:trash.length};
-  Object.keys(TYPES).forEach(function(t){counts[t]=act.filter(function(e){return e.type===t}).length});
+  mainTypes().forEach(function(t){counts[t]=act.filter(function(e){return e.type===t}).length});
   folders.forEach(function(f){counts['f:'+f]=act.filter(function(e){return e.folder===f}).length});
-  var chips=[['all','الكل','grid'],['fav','المفضلة','star']].concat(Object.keys(TYPES).map(function(t){return [t,TYPES[t].name,TYPES[t].icon]}))
+  var chips=[['all','الكل','grid'],['fav','المفضلة','star']].concat(mainTypes().map(function(t){return [t,TYPES[t].name,TYPES[t].icon]}))
     .concat(folders.map(function(f){return ['f:'+f,f,'folder']}));
   if(trash.length)chips.push(['trash','السلة','trash']);
   $app.appendChild(el('<div>'
    +'<div class="top"><div class="hd">'+LOGO.replace('width="72" height="72"','width="40" height="40"').replace('class="logo"','style="margin:0"')+'<div><h1>خزنتي</h1><div class="sub">'+act.length+' عنصر محمي</div></div></div><div class="row">'
-   +'<button class="sec ib" id="gen" title="مولّد">'+I('dice',21)+'</button>'
-   +'<button class="sec ib" id="set" title="الإعدادات">'+I('gear',21)+'</button>'
    +'<button class="sec ib" id="lock" title="قفل">'+I('lock',21)+'</button></div></div>'
    +bannerHtml()
-   +'<div class="search">'+I('search',19)+'<input id="q" placeholder="ابحث بالاسم أو الموقع..." value="'+esc(query)+'"></div>'
+   +'<div class="row" style="align-items:center"><div class="search" style="flex:1">'+I('search',19)+'<input id="q" placeholder="ابحث بالاسم أو الموقع..." value="'+esc(query)+'"></div><button class="sec ib" id="sort" title="ترتيب">'+I('sort',20)+'</button></div>'
    +'<div class="chips">'+chips.map(function(c){return '<button class="chip'+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'">'+I(c[2],16)+esc(c[1])+(counts[c[0]]?' <span style="opacity:.7">'+counts[c[0]]+'</span>':'')+'</button>'}).join('')+'</div>'
    +'<div id="list"></div>'
    +'<button class="fab" id="add" title="إضافة">'+I('plus',30)+'</button></div>'));
@@ -594,15 +664,15 @@ function viewList(){
       if(filter.indexOf('f:')===0&&e.folder!==filter.slice(2))return false;
       if(!inTrash&&filter!=='all'&&filter!=='fav'&&filter.indexOf('f:')!==0&&e.type!==filter)return false;
       return !q||[e.title,e.username,e.domain,e.pkg,e.folder,TYPES[e.type]?TYPES[e.type].name:''].join(' ').toLowerCase().indexOf(q)>=0;
-    }).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(a.title||'').localeCompare(b.title||'','ar')});
+    }).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)||(sortMode==='recent'?(b.updated||0)-(a.updated||0):(a.title||'').localeCompare(b.title||'','ar'))});
     var box=$('#list');
     if(!items.length){box.innerHTML='<div class="empty"><div class="ring">'+I(act.length?'search':'shield',38)+'</div>'+(act.length?'لا نتائج مطابقة.':'خزنتك فارغة.<br>اضغط + لإضافة كلمة مرور أو ملاحظة سرية أو سر.')+'</div>';return}
-    box.innerHTML=(inTrash?'<div class="warnbox" style="margin-bottom:6px">'+I('trash',20)+'<div>عناصر السلة لا تُعبّأ تلقائياً. يمكنك استرجاعها أو حذفها نهائياً.</div></div><button class="danger" id="empty" style="width:100%;margin:8px 0">'+I('trash',18)+'إفراغ السلة</button>':'')+items.map(function(e){
+    box.innerHTML=(inTrash?'<div class="warnbox" style="margin-bottom:6px">'+I('trash',20)+'<div>عناصر السلة لا تُعبّأ تلقائياً. يمكنك استرجاعها أو حذفها نهائياً.</div></div><button class="danger" id="empty" style="width:100%;margin:8px 0">'+I('trash',18)+'إفراغ السلة</button>':'')+items.map(function(e,ix){
       var name=e.title||e.domain||e.pkg||'بدون اسم', t=TYPES[e.type]||TYPES.login;
       var sub=e.type==='login'?(e.username||'—'):t.name;
       var av=e.type==='login'?esc(name.trim().charAt(0).toUpperCase()):I(t.icon,24);
       var h=hue(name),avs=e.type==='login'?' style="background:linear-gradient(135deg,hsl('+h+' 55% 48%),hsl('+((h+40)%360)+' 55% 32%))"':'';
-      return '<div class="item" data-id="'+esc(e.id)+'"><div class="avatar'+(e.type==='login'?'':' av-'+e.type)+'"'+avs+'>'+av+'</div>'
+      return '<div class="item" data-id="'+esc(e.id)+'" style="animation-delay:'+Math.min(ix,8)*30+'ms"><div class="avatar'+(e.type==='login'?'':' av-'+e.type)+'"'+avs+'>'+av+'</div>'
         +'<div style="min-width:0"><div class="t">'+esc(name)+(e.fav?I('star',15):'')+'</div><div class="s ltr">'+esc(sub)+'</div></div><span class="chev">'+I('chev',20)+'</span></div>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('.item'),function(n){n.onclick=function(){viewEntry(n.dataset.id)}});
@@ -620,8 +690,7 @@ function viewList(){
   $('#q').addEventListener('input',function(){query=this.value;draw()});
   Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){c.onclick=function(){filter=this.dataset.f;viewList()}});
   $('#add').onclick=viewTypePicker;
-  $('#gen').onclick=viewGenerator;
-  $('#set').onclick=viewSettings;
+  $('#sort').onclick=function(){sortMode=sortMode==='name'?'recent':'name';toast(sortMode==='name'?'الترتيب: بالاسم':'الترتيب: الأحدث أولاً');draw()};
   $('#lock').onclick=function(){V.lock().then(function(){entries=[];route()})};
 }
 
@@ -629,8 +698,8 @@ function viewTypePicker(){
   setView('picker');
   $app.innerHTML='';
   $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>ماذا تريد أن تحفظ؟</h1>'
-    +'<div class="typegrid">'+Object.keys(TYPES).map(function(t){return '<button class="typebtn" data-t="'+t+'"><span class="tile'+(t==='login'?'" style="background:linear-gradient(135deg,#46d99a,#1f9d6c)':' av-'+t)+'">'+I(TYPES[t].icon,28)+'</span><b>'+TYPES[t].name+'</b><small>'+TYPES[t].hint+'</small></button>'}).join('')+'</div></div>'));
-  $('#back').onclick=viewList;
+    +'<div class="typegrid">'+mainTypes().map(function(t){return '<button class="typebtn" data-t="'+t+'"><span class="tile'+(t==='login'?'" style="background:linear-gradient(135deg,#46d99a,#1f9d6c)':' av-'+t)+'">'+I(TYPES[t].icon,28)+'</span><b>'+TYPES[t].name+'</b><small>'+TYPES[t].hint+'</small></button>'}).join('')+'</div></div>'));
+  setBack(viewList);$('#back').onclick=goBack;
   Array.prototype.forEach.call(document.querySelectorAll('.typebtn'),function(b){b.onclick=function(){viewEdit(null,this.dataset.t)}});
 }
 
@@ -638,7 +707,7 @@ function viewTypePicker(){
 var entryCache=null;
 function viewEntry(id){
   authed(function(){return V.get({id:id})}).then(function(e){
-    entryCache=e;renderEntry(e);
+    entryCache=e;if(e.type==='journal')return renderJournal(e);renderEntry(e);
   }).catch(function(x){if(isLocked(x))route()});
 }
 function renderEntry(e){
@@ -688,7 +757,7 @@ function renderEntry(e){
     var i=this.dataset.show;shown[i]=!shown[i];$('#f'+i).textContent=shown[i]?e.fields[+i].value:'••••••••••';this.innerHTML=I(shown[i]?'eyeoff':'eye',19)}});
   if($('#sh'))$('#sh').onclick=function(){shown.pw=!shown.pw;$('#pw').textContent=shown.pw?e.password:'••••••••••';this.innerHTML=I(shown.pw?'eyeoff':'eye',19)};
   if($('#nsh'))$('#nsh').onclick=function(){shown.nt=!shown.nt;$('#nt').textContent=shown.nt?e.notes:'••••••••••';this.innerHTML=I(shown.nt?'eyeoff':'eye',19)};
-  $('#back').onclick=function(){entryCache=null;viewList()};
+  setBack(function(){entryCache=null;if(entryFrom==='health'){entryFrom='';viewHealth()}else viewList()});$('#back').onclick=goBack;
   if($('#edit'))$('#edit').onclick=function(){viewEdit(e,e.type)};
   Array.prototype.forEach.call($app.querySelectorAll('[data-hshow]'),function(b){b.onclick=function(){
     var i=this.dataset.hshow;shown['h'+i]=!shown['h'+i];$('#h'+i).textContent=shown['h'+i]?e.history[+i].password:'••••••••••';this.innerHTML=I(shown['h'+i]?'eyeoff':'eye',19)}});
@@ -718,6 +787,114 @@ function renderEntry(e){
     authed(function(){return V.remove({id:e.id})}).then(function(){done('تم الحذف النهائي')}).catch(fail);
   };
   later(function(){entryCache=null;viewList()},60000);
+}
+
+
+// ---------- اليوميات ----------
+var MOODS=['','😞','😕','😐','🙂','😄'],MOODNAME=['','حزين','متعب','عادي','جيد','سعيد'];
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dayDate(s){var p=String(s||todayStr()).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function reloadThen(fn){V.list().then(function(r){entries=r.entries||[];fn()}).catch(function(x){if(isLocked(x))route()})}
+function journalStreak(list){
+  var days={};list.forEach(function(e){if(e.day)days[e.day]=1});
+  var d=new Date(),n=0;
+  function key(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)}
+  if(!days[key(d)])d.setDate(d.getDate()-1);
+  while(days[key(d)]){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function viewJournal(){
+  setView('journal');
+  $app.innerHTML='';
+  var js=entries.filter(function(e){return e.type==='journal'&&!e.deleted}).sort(function(a,b){return (b.day||'').localeCompare(a.day||'')||(b.updated||0)-(a.updated||0)});
+  var streak=journalStreak(js),jq='';
+  $app.appendChild(el('<div>'
+   +'<div class="top"><div class="hd"><div class="avatar av-note" style="background:linear-gradient(135deg,#b69cff,#6d4bd1)">'+I('book',24)+'</div><div><h1>يومياتي</h1><div class="sub">'+js.length+' يومية'+(streak>1?' <span class="streak">'+I('pulse',14)+streak+' أيام متتالية</span>':'')+'</div></div></div>'
+   +'<div class="row"><button class="sec ib" id="jlock" title="قفل">'+I('lock',21)+'</button></div></div>'
+   +(js.length?'<div class="search">'+I('search',19)+'<input id="jq" placeholder="ابحث في العناوين..."></div>':'')
+   +'<div id="jlist"></div>'
+   +'<button class="fab" id="jadd" title="يومية جديدة">'+I('plus',30)+'</button></div>'));
+  function draw(){
+    var q=jq.trim().toLowerCase(),box=$('#jlist');
+    var items=js.filter(function(e){return !q||((e.title||'')+' '+(e.day||'')).toLowerCase().indexOf(q)>=0});
+    if(!items.length){
+      box.innerHTML='<div class="empty"><div class="ring">'+I('book',38)+'</div>'+(js.length?'لا نتائج مطابقة.':'اكتب أول يومية لك.<br>لا يراها أحد غيرك، ولا تُقرأ إلا بعد بصمتك أو كلمتك الرئيسية.')+'</div>';
+      return;
+    }
+    var html='',last='',ix=0;
+    items.forEach(function(e){
+      var d=dayDate(e.day),g=d.toLocaleDateString('ar',{month:'long',year:'numeric'});
+      if(g!==last){html+='<div class="jgroup">'+esc(g)+'</div>';last=g}
+      html+='<div class="jitem" data-id="'+esc(e.id)+'" style="animation-delay:'+Math.min(ix++,8)*30+'ms"><div class="jdate"><b>'+d.getDate()+'</b><span>'+esc(d.toLocaleDateString('ar',{weekday:'short'}))+'</span></div>'
+        +'<div style="min-width:0"><div class="t">'+esc(e.title||'يومية')+'</div><div class="s">محتواها محمي</div></div><span class="mood">'+(MOODS[e.mood]||'')+'</span></div>';
+    });
+    box.innerHTML=html;
+    Array.prototype.forEach.call(box.querySelectorAll('.jitem'),function(n){n.onclick=function(){viewEntry(n.dataset.id)}});
+  }
+  draw();
+  if($('#jq'))$('#jq').addEventListener('input',function(){jq=this.value;draw()});
+  $('#jadd').onclick=function(){viewJournalEdit(null)};
+  $('#jlock').onclick=function(){V.lock().then(function(){entries=[];route()})};
+}
+function renderJournal(e){
+  setView('jentry');
+  setBack(function(){entryCache=null;if(e.deleted>0)viewList();else viewJournal()});
+  var d=dayDate(e.day),words=(e.notes||'').trim().split(/\s+/).filter(Boolean).length;
+  $app.innerHTML='';
+  $app.appendChild(el('<div>'
+   +'<div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button>'+(e.deleted>0?'':'<button class="sec" id="edit">'+I('edit',18)+'تعديل</button>')+'</div>'
+   +'<h1>'+esc(d.toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</h1>'
+   +'<div style="margin:4px 0 6px">'+(e.mood?'<span class="tag" style="font-size:14px">'+MOODS[e.mood]+' '+MOODNAME[e.mood]+'</span>':'')+'<span class="tag">'+words+' كلمة</span></div>'
+   +'<div class="card">'+(e.title?'<h2 style="color:var(--text);font-size:18px">'+esc(e.title)+'</h2>':'')+'<div class="jtext">'+esc(e.notes||'')+'</div></div>'
+   +'<p style="text-align:center;font-size:13px">تُغلق هذه الشاشة تلقائياً بعد دقيقة.</p>'
+   +(e.deleted>0
+      ?'<button class="bigbtn" id="restore">'+I('undo',20)+'استرجاع</button><button class="danger bigbtn" id="purge" style="margin-top:10px">'+I('trash',20)+'حذف نهائي</button>'
+      :'<button class="danger bigbtn" id="del">'+I('trash',20)+'نقل إلى السلة</button>')+'</div>'));
+  $('#back').onclick=goBack;
+  if($('#edit'))$('#edit').onclick=function(){viewJournalEdit(e)};
+  function after(msg){entryCache=null;toast(msg);reloadThen(function(){if(e.deleted>0&&msg==='تم الحذف النهائي')viewList();else viewJournal()})}
+  function fail(x){if(isLocked(x))route()}
+  if($('#del'))$('#del').onclick=function(){
+    if(!confirm('نقل هذه اليومية إلى السلة؟ يمكنك استرجاعها لاحقاً.'))return;
+    authed(function(){return V.save({entry:Object.assign({},e,{deleted:Date.now()})})}).then(function(){after('نُقلت إلى السلة')}).catch(fail);
+  };
+  if($('#restore'))$('#restore').onclick=function(){authed(function(){return V.save({entry:Object.assign({},e,{deleted:0})})}).then(function(){after('تم الاسترجاع')}).catch(fail)};
+  if($('#purge'))$('#purge').onclick=function(){
+    if(!confirm('حذف هذه اليومية نهائياً؟ لا يمكن التراجع.'))return;
+    authed(function(){return V.remove({id:e.id})}).then(function(){after('تم الحذف النهائي')}).catch(fail);
+  };
+  later(function(){entryCache=null;viewJournal()},60000);
+}
+function viewJournalEdit(e){
+  var n=!e;
+  e=e||{id:'',type:'journal',title:'',notes:'',day:todayStr(),mood:0,fav:false,folder:'',fields:[],history:[],deleted:0};
+  setView('jedit');
+  setBack(function(){n?viewJournal():renderJournal(entryCache||e)});
+  var mood=e.mood||0;
+  $app.innerHTML='';
+  $app.appendChild(el('<div>'
+   +'<div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>'+(n?'يومية جديدة':'تعديل اليومية')+'</h1>'
+   +'<div class="card"><label style="margin-top:0">التاريخ</label><input type="date" id="jd" class="ltr" value="'+esc(e.day||todayStr())+'">'
+   +'<label>كيف كان يومك؟</label><div class="moodpick" id="mp">'+[1,2,3,4,5].map(function(m){return '<button type="button" data-m="'+m+'" class="'+(mood===m?'on':'')+'" title="'+MOODNAME[m]+'">'+MOODS[m]+'</button>'}).join('')+'</div>'
+   +'<label>عنوان (اختياري)</label><input id="jt" maxlength="80" value="'+esc(e.title||'')+'" placeholder="مثال: يوم الجمعة الهادئ">'
+   +'<label>ما تريد تدوينه</label><textarea id="jtext" placeholder="اكتب بحرية، فلا يراها أحد غيرك...">'+esc(e.notes||'')+'</textarea>'
+   +'<div class="sub" id="jc" style="color:var(--mute);font-size:13px;margin-top:6px"></div>'
+   +'<div class="err" id="err"></div><button id="jsave" class="bigbtn">'+I('save',20)+'حفظ اليومية</button></div></div>'));
+  setBack(function(){n?viewJournal():renderJournal(entryCache||e)});
+  $('#back').onclick=goBack;
+  function cnt(){var w=$('#jtext').value.trim().split(/\s+/).filter(Boolean).length;$('#jc').textContent=w+' كلمة'}
+  $('#jtext').addEventListener('input',cnt);cnt();
+  Array.prototype.forEach.call($app.querySelectorAll('#mp button'),function(b){b.onclick=function(){
+    var m=+this.dataset.m;mood=mood===m?0:m;
+    Array.prototype.forEach.call($app.querySelectorAll('#mp button'),function(x){x.classList.toggle('on',+x.dataset.m===mood)})}});
+  $('#jsave').onclick=function(){
+    var txt=$('#jtext').value;
+    if(!txt.trim())return $('#err').textContent='اكتب شيئاً أولاً.';
+    var o={id:e.id,type:'journal',title:$('#jt').value.trim(),notes:txt,day:$('#jd').value||todayStr(),mood:mood,fav:false,folder:'',fields:[],history:[],deleted:e.deleted||0};
+    var b=this;b.disabled=true;
+    authed(function(){return V.save({entry:o})}).then(function(){entryCache=null;toast('تم الحفظ');reloadThen(viewJournal)})
+      .catch(function(x){b.disabled=false;if(isLocked(x))route();else if(!/cancel/i.test(String(x&&x.message)))$('#err').textContent='تعذّر الحفظ.'});
+  };
 }
 
 // ---------- إضافة / تعديل ----------
@@ -759,7 +936,7 @@ function viewEdit(e,type){
     });
   }
   drawFields();
-  $('#back').onclick=function(){n?viewTypePicker():renderEntry(entryCache||e)};
+  setBack(function(){n?viewTypePicker():renderEntry(entryCache||e)});$('#back').onclick=goBack;
   if($('#addf'))$('#addf').onclick=function(){e.fields.push({label:'',value:'',hidden:false});drawFields()};
   if($('#addtotp'))$('#addtotp').onclick=function(){
     if(!e.fields.some(isTotpField))e.fields.push({label:'TOTP',value:'',hidden:true});
@@ -792,7 +969,7 @@ function viewGenerator(){
   var o={len:20,lower:1,upper:1,digits:1,symbols:1},cur='';
   setView('gen');
   $app.innerHTML='';
-  $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>مولّد كلمات المرور</h1>'
+  $app.appendChild(el('<div><h1>مولّد كلمات المرور</h1>'
    +'<div class="card"><div class="pwshow" id="out"></div>'
    +'<label>الطول: <b id="lv">20</b></label><input type="range" id="len" min="8" max="48" value="20">'
    +'<div class="check"><input type="checkbox" id="c1" checked><span>أحرف كبيرة</span></div>'
@@ -810,7 +987,7 @@ function viewGenerator(){
   prun();
   function run(){o.upper=$('#c1').checked;o.digits=$('#c2').checked;o.symbols=$('#c3').checked;o.len=+$('#len').value;$('#lv').textContent=o.len;cur=generate(o.len,o);$('#out').textContent=cur}
   ['#c1','#c2','#c3','#len'].forEach(function(s){$(s).addEventListener('input',run)});
-  $('#re').onclick=run;$('#back').onclick=viewList;
+  $('#re').onclick=run;
   $('#cp').onclick=function(){V.copySecret({text:cur}).then(function(){toast('تم النسخ')})};
   run();
 }
@@ -843,8 +1020,8 @@ function viewHealth(){
       +sec('مكررة','copy',r.reused,'نفس الكلمة مستعملة في أكثر من حساب. لو تسرّبت في موقع تُفتح بها بقية حساباتك.')
       +sec('قديمة','pulse',r.old,'لم تتغير منذ أكثر من 6 أشهر. فكّر في تجديدها، خصوصاً الحسابات المصرفية.')
       +'</div>'));
-    $('#back').onclick=viewSettings;
-    Array.prototype.forEach.call($app.querySelectorAll('.item'),function(n){n.onclick=function(){viewEntry(n.dataset.id)}});
+    setBack(viewSettings);$('#back').onclick=goBack;
+    Array.prototype.forEach.call($app.querySelectorAll('.item'),function(n){n.onclick=function(){entryFrom='health';viewEntry(n.dataset.id)}});
   }).catch(function(x){if(isLocked(x))route()});
 }
 
@@ -862,7 +1039,7 @@ function viewSettings(){
     var bioCard=s.bioSupported
       ?'<div class="switch"><div><b>'+I('finger',20)+'الفتح بالبصمة</b><p>تفتح بها الخزنة وتتحقق بها قبل إظهار الأسرار. تبقى الكلمة الرئيسية دائماً بديلاً. ولو أُضيفت بصمة جديدة للجوال تتعطل بصمة الخزنة تلقائياً.</p></div><input type="checkbox" id="bioSw"'+(s.bioEnabled?' checked':'')+'></div>'
       :'<div class="reasonbox"><b style="color:var(--text)">'+I('finger',18)+' البصمة غير متاحة:</b> '+esc(BIO_REASON[s.bioReason]||BIO_REASON.unavailable)+(s.bioDetail?'<div class="ltr" style="font-size:12px;margin-top:6px;opacity:.8">'+esc(s.bioDetail)+'</div>':'')+'</div>';
-    $app.appendChild(el('<div><div class="top"><button class="ghost" id="back">'+I('back',20)+'رجوع</button></div><h1>الإعدادات</h1>'
+    $app.appendChild(el('<div><h1>الإعدادات</h1>'
      +'<div class="card"><h2>'+I('shield',19)+'الأمان</h2>'
      +bioCard
      +'<div class="switch"><div><b>تحقق قبل إظهار الأسرار</b><p>لا تُعرض ولا تُعدَّل كلمة مرور أو ملاحظة أو سر قبل بصمتك أو كلمتك الرئيسية، حتى والخزنة مفتوحة. يحميك لو أمسك أحد جوالك وهو مفتوح.</p></div><input type="checkbox" id="rv"'+(s.revealAuth?' checked':'')+'></div>'
@@ -887,7 +1064,6 @@ function viewSettings(){
      +'<label>أعد الجديدة</label><input id="n2" type="password" class="ltr" autocomplete="off">'
      +'<div class="err" id="err"></div><button id="ch" class="bigbtn">'+I('check',20)+'تغيير</button></div>'
      +'</div>'));
-    $('#back').onclick=viewList;
     $('#af').onclick=function(){V.openAutofillSettings()};
     $('#hl').onclick=viewHealth;
     $('#imp').onclick=importFlow;

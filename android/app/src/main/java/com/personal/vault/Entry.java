@@ -15,9 +15,11 @@ public class Entry {
     public String domain = "";   // موقع ويب مثل example.com
     public String pkg = "";      // اسم حزمة تطبيق أندرويد
     public String notes = "";
-    public String type = "login";            // login | note | secret | card
+    public String type = "login";            // login | note | secret | card | journal
     public boolean fav;
     public String folder = "";               // مجلد اختياري للتنظيم
+    public String day = "";                  // تاريخ اليومية YYYY-MM-DD (لنوع journal)
+    public int mood;                         // مزاج اليومية 0..5
     public long deleted;                     // 0 = نشط، وإلا وقت النقل إلى السلة
     public JSONArray history = new JSONArray(); // كلمات مرور سابقة [{password, at}]
     public JSONArray fields = new JSONArray(); // [{label, value, hidden}]
@@ -42,6 +44,8 @@ public class Entry {
         o.put("type", type);
         o.put("fav", fav);
         o.put("folder", folder);
+        o.put("day", day);
+        o.put("mood", mood);
         o.put("deleted", deleted);
         o.put("history", history);
         o.put("fields", fields);
@@ -60,6 +64,8 @@ public class Entry {
         o.put("pkg", pkg);
         o.put("fav", fav);
         o.put("folder", folder);
+        o.put("day", day);
+        o.put("mood", mood);
         o.put("deleted", deleted);
         o.put("updated", updated);
         return o;
@@ -108,11 +114,14 @@ public class Entry {
         e.pkg = o.optString("pkg", "").trim();
         e.notes = o.optString("notes", "");
         String t = o.optString("type", "login");
-        e.type = (t.equals("note") || t.equals("secret") || t.equals("card")) ? t : "login";
+        e.type = (t.equals("note") || t.equals("secret") || t.equals("card") || t.equals("journal")) ? t : "login";
         e.fav = o.optBoolean("fav", false);
         String fo = o.optString("folder", "").trim();
         e.folder = fo.length() > 40 ? fo.substring(0, 40) : fo;
         e.deleted = Math.max(0L, o.optLong("deleted", 0L));
+        String dy = o.optString("day", "").trim();
+        e.day = dy.matches("\\d{4}-\\d{2}-\\d{2}") ? dy : "";
+        e.mood = Math.max(0, Math.min(5, o.optInt("mood", 0)));
         e.fields = cleanFields(o.optJSONArray("fields"));
         e.history = cleanHistory(o.optJSONArray("history"));
         e.updated = o.optLong("updated", System.currentTimeMillis());
