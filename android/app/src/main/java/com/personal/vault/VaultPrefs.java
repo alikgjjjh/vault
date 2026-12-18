@@ -50,4 +50,26 @@ final class VaultPrefs {
         if (s != 0 && s != 30 && s != 60 && s != 300) s = 60;
         sp(c).edit().putInt("lock_after", s).apply();
     }
+
+    /** مجلد النسخ التلقائي (Uri نصي من منتقي المجلدات)، فارغ = معطّل. */
+    static String autoUri(Context c) { return sp(c).getString("auto_uri", ""); }
+
+    static void setAutoUri(Context c, String u) {
+        sp(c).edit().putString("auto_uri", u == null ? "" : u).putString("auto_err", "").putLong("auto_last", 0L).apply();
+    }
+
+    static long autoLast(Context c) { return sp(c).getLong("auto_last", 0L); }
+
+    static String autoErr(Context c) { return sp(c).getString("auto_err", ""); }
+
+    static void setAutoResult(Context c, String err) {
+        SharedPreferences.Editor e = sp(c).edit().putString("auto_err", err == null ? "" : err);
+        if (err == null || err.isEmpty()) e.putLong("auto_last", System.currentTimeMillis());
+        e.apply();
+    }
+
+    /** قفل اليوميات: تحقق جديد (بصمة أو كلمة) عند كل فتح ليومية. الافتراضي: مفعّل. */
+    static boolean journalLock(Context c) { return sp(c).getBoolean("journal_lock", true); }
+
+    static void setJournalLock(Context c, boolean v) { sp(c).edit().putBoolean("journal_lock", v).apply(); }
 }

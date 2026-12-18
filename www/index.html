@@ -173,7 +173,7 @@ var V = native || makeMock();
 
 // نسخة تجريبية داخل المتصفح فقط (لا تُستعمل على الجوال)
 function makeMock(){
-  var st={exists:false,unlocked:false,pw:null,entries:[],strict:true,phrase:'',bio:false,reveal:true,lockAfter:60,auth:0,clipSec:30,lastBackup:0,fails:0,until:0};
+  var st={exists:false,unlocked:false,pw:null,entries:[],strict:true,phrase:'',bio:false,reveal:true,lockAfter:60,auth:0,clipSec:30,lastBackup:0,fails:0,until:0,jlock:true,autoDir:'',autoLast:0};
   var wait=function(v){return new Promise(function(r){setTimeout(function(){r(v)},30)})};
   var err=function(m){return Promise.reject({message:m,code:m})};
   var chk=function(pw,re){
@@ -188,8 +188,12 @@ function makeMock(){
   window.__expireAuth=function(){st.auth=0};
   window.__mock=st;
   return {
-    status:function(){return wait({exists:st.exists,unlocked:st.unlocked,autofillEnabled:false,bioSupported:true,bioReason:'ok',bioEnabled:st.bio,strictFill:st.strict,phrase:st.phrase,revealAuth:st.reveal,lockAfter:st.lockAfter,clipSec:st.clipSec,lastBackup:st.lastBackup,throttleWait:Math.max(0,Math.ceil((st.until-Date.now())/1000))})},
-    setPrefs:function(o){if('strictFill' in o)st.strict=o.strictFill;if('phrase' in o)st.phrase=o.phrase;if('revealAuth' in o)st.reveal=o.revealAuth;if('lockAfter' in o)st.lockAfter=o.lockAfter;if('clipSec' in o)st.clipSec=o.clipSec;return wait({})},
+    status:function(){return wait({exists:st.exists,unlocked:st.unlocked,autofillEnabled:false,bioSupported:true,bioReason:'ok',bioEnabled:st.bio,strictFill:st.strict,phrase:st.phrase,revealAuth:st.reveal,lockAfter:st.lockAfter,clipSec:st.clipSec,lastBackup:st.lastBackup,journalLock:st.jlock,autoOn:!!st.autoDir,autoName:st.autoDir,autoLast:st.autoLast,autoErr:'',throttleWait:Math.max(0,Math.ceil((st.until-Date.now())/1000))})},
+    setPrefs:function(o){if('strictFill' in o)st.strict=o.strictFill;if('phrase' in o)st.phrase=o.phrase;if('revealAuth' in o)st.reveal=o.revealAuth;if('lockAfter' in o)st.lockAfter=o.lockAfter;if('clipSec' in o)st.clipSec=o.clipSec;if('journalLock' in o)st.jlock=o.journalLock;return wait({})},
+    pickBackupFolder:function(){st.autoDir='Backups/Vault';st.autoLast=Date.now();st.lastBackup=Date.now();return wait({ok:true,name:st.autoDir})},
+    clearBackupFolder:function(){st.autoDir='';return wait({})},
+    backupNow:function(){st.autoLast=Date.now();return wait({ok:true})},
+    checkBackup:function(o){return wait(o.password===st.pw?{ok:true,count:st.entries.length}:{ok:false,count:-1})},
     enableBiometric:function(){st.bio=true;return wait({ok:true})},
     disableBiometric:function(){st.bio=false;return wait({})},
     unlockBiometric:function(){st.unlocked=st.bio;if(st.bio)st.auth=Date.now();return wait({ok:st.bio})},
@@ -200,7 +204,7 @@ function makeMock(){
     pickText:function(){return window.__csv?wait({text:window.__csv}):Promise.reject({message:'cancelled'})},
     lock:function(){st.unlocked=false;return wait({})},
     list:function(){return st.unlocked?wait({entries:st.entries.map(function(e){return {id:e.id,type:e.type,title:e.title,username:e.username,domain:e.domain,pkg:e.pkg,fav:e.fav,folder:e.folder||'',deleted:e.deleted||0,updated:e.updated||0,day:e.day||'',mood:e.mood||0}})}):err('locked')},
-    get:function(o){if(!st.unlocked)return err('locked');if(!fresh())return err('reauth');return wait(JSON.parse(JSON.stringify(st.entries.find(function(x){return x.id===o.id}))))},
+    get:function(o){if(!st.unlocked)return err('locked');if(!fresh())return err('reauth');var ge=st.entries.find(function(x){return x.id===o.id});if(ge&&ge.type==='journal'&&st.jlock&&Date.now()-st.auth>10000)return err('reauth');return wait(JSON.parse(JSON.stringify(st.entries.find(function(x){return x.id===o.id}))))},
     save:function(o){if(!st.unlocked)return err('locked');if(!fresh())return err('reauth');var e=o.entry;if(!e.id)e.id=String(Math.random());
       var i=st.entries.findIndex(function(x){return x.id===e.id});if(i>=0)st.entries[i]=e;else st.entries.push(e);return wait(e)},
     remove:function(o){if(!fresh())return err('reauth');st.entries=st.entries.filter(function(x){return x.id!==o.id});return wait({})},
@@ -446,7 +450,7 @@ function setView(v){
 }
 window.__back=function(){
   var m=document.querySelector('.modal');
-  if(m){m.remove();return true}
+  if(m){var cx=m.querySelector('#mno,#cno,#ino,#cancel');if(cx)cx.click();else m.remove();return true}
   if(view==='list'||AUTHV[view]||!curBack)return false;
   if(depth>0)depth--;
   navPop=true;setTimeout(function(){navPop=false},1500);
@@ -470,7 +474,17 @@ function showTabs(v){
   nav.classList.toggle('hidden',!on);document.body.classList.toggle('has-tabs',on);
   Array.prototype.forEach.call(nav.querySelectorAll('.tab'),function(b){b.classList.toggle('on',b.dataset.tab===v)});
 }
-function tabGo(t){if(t===view)return;({list:viewList,journal:viewJournal,gen:viewGenerator,settings:viewSettings})[t]()}
+function tabGo(t){
+  if(t===view)return;
+  if(t==='journal'){
+    V.status().then(function(s){
+      if(!s.journalLock)return viewJournal();
+      return askAuth().then(viewJournal);
+    }).catch(function(x){if(x&&isLocked(x))route()});
+    return;
+  }
+  ({list:viewList,gen:viewGenerator,settings:viewSettings})[t]();
+}
 
 var lockWatch=null;
 function startLockWatch(){
@@ -585,6 +599,23 @@ function viewBioOffer(){
     }).catch(function(){$('#err').textContent='لم يتم التفعيل.'});
   };
   $('#no').onclick=route;
+}
+
+function checkBackupFlow(){
+  V.pickBackup().then(function(){
+    var m=el('<div class="modal"><div class="card"><h2>'+I('check',19)+'اختبار نسخة</h2><p>اكتب الكلمة الرئيسية التي كانت وقت إنشاء هذه النسخة. لن تتغير خزنتك الحالية.</p>'
+      +'<input id="cp" type="password" class="ltr" autocomplete="off"><div class="err" id="cerr"></div>'
+      +'<div class="row"><button id="cgo">اختبار</button><button class="sec" id="cno">إغلاق</button></div></div></div>');
+    document.body.appendChild(m);
+    m.querySelector('#cno').onclick=function(){m.remove()};
+    m.querySelector('#cgo').onclick=function(){
+      var b=this;b.disabled=true;
+      V.checkBackup({password:m.querySelector('#cp').value}).then(function(r){
+        if(r.ok){m.remove();toast('النسخة سليمة وفيها '+r.count+' عنصراً')}
+        else{m.querySelector('#cerr').textContent='الكلمة غير صحيحة أو الملف غير صالح.';b.disabled=false}
+      });
+    };
+  }).catch(function(){});
 }
 
 function restoreFlow(){
@@ -1053,6 +1084,7 @@ function viewSettings(){
      +'<div class="switch"><div><b>تحقق قبل إظهار الأسرار</b><p>لا تُعرض ولا تُعدَّل كلمة مرور أو ملاحظة أو سر قبل بصمتك أو كلمتك الرئيسية، حتى والخزنة مفتوحة. يحميك لو أمسك أحد جوالك وهو مفتوح.</p></div><input type="checkbox" id="rv"'+(s.revealAuth?' checked':'')+'></div>'
      +'<label>قفل الخزنة بعد مغادرة التطبيق</label><select id="la">'
        +[[0,'فوراً'],[30,'بعد 30 ثانية'],[60,'بعد دقيقة'],[300,'بعد 5 دقائق']].map(function(o){return '<option value="'+o[0]+'"'+(s.lockAfter===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'
+     +'<div class="switch"><div><b>قفل اليوميات</b><p>لا تُفتح اليوميات إلا ببصمتك أو كلمتك الرئيسية في كل مرة، حتى لو كانت الخزنة مفتوحة.</p></div><input type="checkbox" id="jl"'+(s.journalLock!==false?' checked':'')+'></div>'
      +'<label>مسح الحافظة بعد نسخ سر</label><select id="cs">'
        +[[15,'بعد 15 ثانية'],[30,'بعد 30 ثانية'],[60,'بعد دقيقة'],[120,'بعد دقيقتين']].map(function(o){return '<option value="'+o[0]+'"'+((s.clipSec||30)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'
      +'<div class="switch"><div><b>تحقق عند كل تعبئة تلقائية</b><p>لا تُملأ كلمة مرور في تطبيق أو متصفح قبل بصمتك أو كلمتك، وتُقفل الخزنة بعدها مباشرة. موصى به بشدة.</p></div><input type="checkbox" id="strict"'+(s.strictFill?' checked':'')+'></div>'
@@ -1065,6 +1097,14 @@ function viewSettings(){
      +'<div class="card"><h2>'+I('down',19)+'استيراد كلمات المرور</h2><p>انقل حساباتك من كروم أو فايرفوكس أو Bitwarden بملف CSV. التطبيق لا يتصل بالإنترنت، فالملف يُقرأ داخل جوالك فقط، ثم احذفه بعد الاستيراد.</p><button id="imp" class="bigbtn">'+I('down',20)+'استيراد من ملف CSV</button></div>'
      +'<div class="card"><h2>'+I('save',19)+'النسخ الاحتياطي</h2><p>النسخة مشفّرة بنفس كلمتك الرئيسية، فآمن أن تحفظها في Drive أو ترسلها لنفسك. احتفظ بنسختين في مكانين مختلفين. وتشمل كل ما في الخزنة (كلمات المرور والملاحظات والأسرار).</p>'
      +'<div class="row"><button id="ex">'+I('up',19)+'تصدير نسخة</button><button class="sec" id="im">'+I('down',19)+'استعادة</button></div>'
+     +'<button class="sec bigbtn" id="vb" style="margin-top:10px">'+I('check',19)+'اختبار نسخة (دون استبدال الخزنة)</button>'
+     +'<h2 style="margin-top:18px">'+I('folder',19)+'نسخ تلقائي إلى مجلد</h2>'
+     +(s.autoOn
+       ?'<div class="status"><span>المجلد</span><span class="pill on" dir="ltr">'+esc(s.autoName||'—')+'</span></div>'
+        +'<div class="status"><span>آخر نسخة</span><span>'+(s.autoLast?esc(new Date(s.autoLast).toLocaleString('ar')):'—')+'</span></div>'
+        +(s.autoErr?'<div class="err">تعذّرت آخر نسخة. اختر المجلد من جديد.</div>':'')
+        +'<div class="row" style="margin-top:8px"><button class="sec" id="abn">نسخ الآن</button><button class="sec" id="abx">إيقاف</button></div>'
+       :'<p>يُنسخ ملف الخزنة المشفّر تلقائياً بعد كل تغيير إلى مجلد تختاره (آخر نسخة + آخر 7 أيام). لا يرفع شيئاً للإنترنت.</p><button class="bigbtn" id="abp">'+I('folder',19)+'اختيار مجلد النسخ</button>')
      +'<div class="warnbox" style="margin-top:12px">'+I('warn',20)+'<div>الاستعادة تستبدل الخزنة الحالية بالكامل (وتبقى نسخة واحدة سابقة داخل التطبيق).</div></div></div>'
      +'<div class="card"><h2>'+I('lock',19)+'تغيير الكلمة الرئيسية</h2>'
      +'<label>الكلمة الحالية</label><input id="o" type="password" class="ltr" autocomplete="off">'
@@ -1081,6 +1121,15 @@ function viewSettings(){
       if(!want&&!confirm('إيقاف هذا التحقق يعني أن من يمسك جوالك وهو مفتوح يستطيع قراءة أسرارك. متأكد؟')){box.checked=true;return}
       V.setPrefs({revealAuth:want}).then(function(){toast('تم')});
     };
+    $('#jl').onchange=function(){
+      var box=this,want=box.checked;
+      if(!want&&!confirm('بدون هذا القفل تُفتح اليوميات بعد تحقق واحد كغيرها. متأكد؟')){box.checked=true;return}
+      V.setPrefs({journalLock:want}).then(function(){toast('تم')});
+    };
+    if($('#abp'))$('#abp').onclick=function(){V.pickBackupFolder().then(function(r){toast(r.ok?'تم تفعيل النسخ التلقائي':'اخترت المجلد، لكن تعذّرت أول نسخة');viewSettings()}).catch(function(){})};
+    if($('#abn'))$('#abn').onclick=function(){V.backupNow().then(function(r){toast(r.ok?'تمت النسخة':'تعذّرت النسخة');viewSettings()})};
+    if($('#abx'))$('#abx').onclick=function(){if(confirm('إيقاف النسخ التلقائي؟ الملفات الموجودة في المجلد تبقى كما هي.'))V.clearBackupFolder().then(function(){viewSettings()})};
+    $('#vb').onclick=checkBackupFlow;
     $('#cs').onchange=function(){V.setPrefs({clipSec:+this.value}).then(function(){toast('تم')})};
     $('#la').onchange=function(){V.setPrefs({lockAfter:+this.value}).then(function(){toast('تم')})};
     $('#phs').onclick=function(){V.setPrefs({phrase:$('#phr').value.trim()}).then(function(){toast('تم حفظ العبارة')})};

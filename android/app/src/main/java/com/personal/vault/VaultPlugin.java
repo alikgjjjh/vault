@@ -79,6 +79,11 @@ public class VaultPlugin extends Plugin {
         r.put("phrase", VaultPrefs.phrase(getContext()));
         r.put("clipSec", VaultPrefs.clipSec(getContext()));
         r.put("lastBackup", VaultPrefs.lastBackup(getContext()));
+        r.put("journalLock", VaultPrefs.journalLock(getContext()));
+        r.put("autoOn", !VaultPrefs.autoUri(getContext()).isEmpty());
+        r.put("autoName", autoName());
+        r.put("autoLast", VaultPrefs.autoLast(getContext()));
+        r.put("autoErr", VaultPrefs.autoErr(getContext()));
         r.put("throttleWait", (int) (store().throttleWaitMs() / 1000L));
         call.resolve(r);
     }
@@ -90,6 +95,7 @@ public class VaultPlugin extends Plugin {
         if (call.hasOption("revealAuth")) VaultPrefs.setRevealAuth(getContext(), Boolean.TRUE.equals(call.getBoolean("revealAuth")));
         if (call.hasOption("lockAfter")) VaultPrefs.setLockAfterSec(getContext(), call.getInt("lockAfter", 60));
         if (call.hasOption("phrase")) VaultPrefs.setPhrase(getContext(), call.getString("phrase", ""));
+        if (call.hasOption("journalLock")) VaultPrefs.setJournalLock(getContext(), Boolean.TRUE.equals(call.getBoolean("journalLock")));
         if (call.hasOption("clipSec")) VaultPrefs.setClipSec(getContext(), call.getInt("clipSec", 30));
         call.resolve();
     }
@@ -199,6 +205,10 @@ public class VaultPlugin extends Plugin {
         try {
             Entry e = store().get(call.getString("id", ""));
             if (e == null) { call.reject("not_found"); return; }
+            if ("journal".equals(e.type) && VaultPrefs.journalLock(getContext()) && !store().recentAuth(10000L)) {
+                call.reject("reauth", "reauth");
+                return;
+            }
             call.resolve(new JSObject(e.toJson().toString()));
         } catch (Exception e) {
             call.reject("get_failed");
@@ -475,6 +485,91 @@ public class VaultPlugin extends Plugin {
             f.delete();
             JSObject r = new JSObject();
             r.put("ok", ok);
+            call.resolve(r);
+        }).start();
+    }
+
+    // ---------- النسخ التلقائي إلى مجلد ----------
+
+    private String autoName() {
+        try {
+            String u = VaultPrefs.autoUri(getContext());
+            if (u.isEmpty()) return "";
+            String id = android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(u));
+            int c = id.indexOf(':');
+            return c >= 0 ? id.substring(c + 1) : id;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    @PluginMethod
+    public void pickBackupFolder(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        startActivityForResult(call, i, "pickFolderResult");
+    }
+
+    @ActivityCallback
+    private void pickFolderResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("cancelled");
+            return;
+        }
+        final Uri uri = result.getData().getData();
+        new Thread(() -> {
+            try {
+                getContext().getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                VaultPrefs.setAutoUri(getContext(), uri.toString());
+                boolean ok = AutoBackup.runNow(getContext(), store().vaultFile());
+                JSObject r = new JSObject();
+                r.put("ok", ok);
+                r.put("name", autoName());
+                call.resolve(r);
+            } catch (Throwable t) {
+                call.reject("folder_failed");
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void clearBackupFolder(PluginCall call) {
+        try {
+            String u = VaultPrefs.autoUri(getContext());
+            if (!u.isEmpty()) {
+                getContext().getContentResolver().releasePersistableUriPermission(Uri.parse(u),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            }
+        } catch (Throwable ignored) { }
+        VaultPrefs.setAutoUri(getContext(), "");
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void backupNow(PluginCall call) {
+        new Thread(() -> {
+            boolean ok = AutoBackup.runNow(getContext(), store().vaultFile());
+            JSObject r = new JSObject();
+            r.put("ok", ok);
+            call.resolve(r);
+        }).start();
+    }
+
+    /** يتحقق من أن ملف نسخة (اختير بـ pickBackup) يُفتح بكلمته، دون استبدال الخزنة. */
+    @PluginMethod
+    public void checkBackup(PluginCall call) {
+        final String pw = call.getString("password");
+        if (pw == null) { call.reject("bad"); return; }
+        new Thread(() -> {
+            File f = new File(getContext().getCacheDir(), "pending-restore.json");
+            int n = f.exists() ? store().checkBackup(f, pw) : -1;
+            f.delete();
+            JSObject r = new JSObject();
+            r.put("ok", n >= 0);
+            r.put("count", n);
             call.resolve(r);
         }).start();
     }

@@ -98,6 +98,26 @@ public final class VaultStore {
     public synchronized void markAuth() { lastAuth = System.currentTimeMillis(); }
 
     /** هل تحقق المستخدم قبل أقل من 45 ثانية؟ */
+    public synchronized boolean recentAuth(long maxAgeMs) {
+        return key != null && System.currentTimeMillis() - lastAuth <= maxAgeMs;
+    }
+
+    public File vaultFile() { return file(); }
+
+    /** يفتح نسخة احتياطية بكلمتها ويعيد عدد العناصر، دون أن يغيّر الخزنة. -1 = كلمة خاطئة أو ملف تالف. */
+    public int checkBackup(File backup, String password) {
+        try {
+            JSONObject h = new JSONObject(readAll(backup));
+            byte[] s = Base64.decode(h.getString("salt"), Base64.NO_WRAP);
+            byte[] k = derive(password, s, h.getInt("iter"));
+            List<Entry> list = decrypt(h, k);
+            Arrays.fill(k, (byte) 0);
+            return list.size();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
     public synchronized boolean recentAuth() {
         return key != null && System.currentTimeMillis() - lastAuth <= AUTH_WINDOW_MS;
     }
@@ -326,6 +346,7 @@ public final class VaultStore {
         }
         if (file().exists()) copy(file(), bak());
         if (!tmp.renameTo(file())) throw new java.io.IOException("rename failed");
+        AutoBackup.onSaved(ctx, file());
     }
 
     private static List<Entry> decrypt(JSONObject h, byte[] k) throws Exception {
