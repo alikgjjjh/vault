@@ -10,6 +10,8 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -49,6 +51,25 @@ public class MainActivity extends BridgeActivity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         askNotificationsOnce();
         showCrashReportIfAny();
+        installBack();
+    }
+
+    /** زر الرجوع: نسأل الواجهة أولاً، وإن لم تعالجه (نحن في الشاشة الرئيسية) ننقل التطبيق للخلفية. */
+    private void installBack() {
+        try {
+            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    try {
+                        WebView wv = getBridge().getWebView();
+                        wv.evaluateJavascript("(function(){try{return window.__back?window.__back():false}catch(e){return false}})()",
+                                v -> { if (!"true".equals(v)) moveTaskToBack(true); });
+                    } catch (Throwable t) {
+                        moveTaskToBack(true);
+                    }
+                }
+            });
+        } catch (Throwable ignored) { }
     }
 
     /** إشعار «احفظ الحساب الجديد» يحتاج إذناً في أندرويد 13+، نطلبه مرة واحدة فقط. */

@@ -444,6 +444,14 @@ function setView(v){
   document.getElementById('app').dataset.dir=dir;
   showTabs(v);
 }
+window.__back=function(){
+  var m=document.querySelector('.modal');
+  if(m){m.remove();return true}
+  if(view==='list'||AUTHV[view]||!curBack)return false;
+  if(depth>0)depth--;
+  navPop=true;setTimeout(function(){navPop=false},1500);
+  curBack();return true;
+};
 window.addEventListener('popstate',function(){
   if(ignorePops>0){ignorePops--;return}
   if(depth>0)depth--;
