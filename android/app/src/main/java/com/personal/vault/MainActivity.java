@@ -50,6 +50,7 @@ public class MainActivity extends BridgeActivity {
         // منع لقطات الشاشة وإخفاء المحتوى في قائمة التطبيقات الأخيرة
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         VaultPlugin.wipeAttCache(this);
+        try { ReminderReceiver.schedule(this); } catch (Throwable ignored) { }
         askNotificationsOnce();
         showCrashReportIfAny();
         installBack();

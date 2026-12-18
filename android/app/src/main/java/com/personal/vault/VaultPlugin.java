@@ -80,6 +80,8 @@ public class VaultPlugin extends Plugin {
         r.put("clipSec", VaultPrefs.clipSec(getContext()));
         r.put("lastBackup", VaultPrefs.lastBackup(getContext()));
         r.put("journalLock", VaultPrefs.journalLock(getContext()));
+        r.put("remindHour", VaultPrefs.remindHour(getContext()));
+        r.put("remindMin", VaultPrefs.remindMin(getContext()));
         r.put("autoOn", !VaultPrefs.autoUri(getContext()).isEmpty());
         r.put("autoName", autoName());
         r.put("autoLast", VaultPrefs.autoLast(getContext()));
@@ -636,5 +638,57 @@ public class VaultPlugin extends Plugin {
             File[] fs = dir.listFiles();
             if (fs != null) for (File f : fs) f.delete();
         } catch (Throwable ignored) { }
+    }
+
+    // ---------- تذكير اليوميات وتصديرها ----------
+
+    @PluginMethod
+    public void setReminder(PluginCall call) {
+        Integer h = call.getInt("hour", -1);
+        Integer m = call.getInt("minute", 0);
+        VaultPrefs.setRemind(getContext(), h == null ? -1 : h, m == null ? 0 : m);
+        ReminderReceiver.schedule(getContext());
+        call.resolve();
+    }
+
+    /** يصدّر اليوميات كملف نصي واضح (غير مشفّر) ويفتح نافذة المشاركة. */
+    @PluginMethod
+    public void exportJournal(PluginCall call) {
+        if (!needAuth(call)) return;
+        if (VaultPrefs.journalLock(getContext()) && !store().recentAuth(10000L)) {
+            call.reject("reauth", "reauth");
+            return;
+        }
+        try {
+            java.util.List<Entry> js = new java.util.ArrayList<>();
+            for (Entry e : store().list()) if ("journal".equals(e.type) && e.deleted == 0) js.add(e);
+            if (js.isEmpty()) { call.reject("empty", "empty"); return; }
+            java.util.Collections.sort(js, (a, b) -> a.day.compareTo(b.day));
+            StringBuilder sb = new StringBuilder();
+            String[] moods = {"", "حزين", "متعب", "عادي", "جيد", "سعيد"};
+            for (Entry e : js) {
+                sb.append("=== ").append(e.day);
+                if (e.mood > 0) sb.append("  (").append(moods[e.mood]).append(")");
+                sb.append(" ===\n");
+                if (!e.title.isEmpty()) sb.append(e.title).append("\n\n");
+                sb.append(e.notes).append("\n\n");
+            }
+            File dir = new File(getContext().getCacheDir(), "att");
+            wipeAttCache(getContext());
+            if (!dir.exists() && !dir.mkdirs()) { call.reject("export_failed"); return; }
+            File f = new File(dir, "journal.txt");
+            try (FileOutputStream fo = new FileOutputStream(f)) {
+                fo.write(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(Intent.createChooser(send, "حفظ اليوميات (ملف غير مشفّر)"));
+            call.resolve();
+        } catch (Exception ex) {
+            call.reject("export_failed");
+        }
     }
 }

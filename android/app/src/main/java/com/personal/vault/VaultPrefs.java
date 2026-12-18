@@ -72,4 +72,14 @@ final class VaultPrefs {
     static boolean journalLock(Context c) { return sp(c).getBoolean("journal_lock", true); }
 
     static void setJournalLock(Context c, boolean v) { sp(c).edit().putBoolean("journal_lock", v).apply(); }
+
+    /** ساعة تذكير اليوميات (0..23)، -1 = معطّل. */
+    static int remindHour(Context c) { return sp(c).getInt("remind_h", -1); }
+
+    static int remindMin(Context c) { return sp(c).getInt("remind_m", 0); }
+
+    static void setRemind(Context c, int h, int m) {
+        if (h < 0 || h > 23 || m < 0 || m > 59) { h = -1; m = 0; }
+        sp(c).edit().putInt("remind_h", h).putInt("remind_m", m).apply();
+    }
 }

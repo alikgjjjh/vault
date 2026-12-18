@@ -194,7 +194,7 @@ var V = native || makeMock();
 // نسخة تجريبية داخل المتصفح فقط (لا تُستعمل على الجوال)
 function liteOf(e){var c=JSON.parse(JSON.stringify(e));c.atts=(c.atts||[]).map(function(a){return{id:a.id,name:a.name,mime:a.mime,size:a.size}});return c}
 function makeMock(){
-  var st={exists:false,unlocked:false,pw:null,entries:[],strict:true,phrase:'',bio:false,reveal:true,lockAfter:60,auth:0,clipSec:30,lastBackup:0,fails:0,until:0,jlock:true,autoDir:'',autoLast:0};
+  var st={exists:false,unlocked:false,pw:null,entries:[],strict:true,phrase:'',bio:false,reveal:true,lockAfter:60,auth:0,clipSec:30,lastBackup:0,fails:0,until:0,jlock:true,autoDir:'',autoLast:0,rh:-1,rm:0};
   var wait=function(v){return new Promise(function(r){setTimeout(function(){r(v)},30)})};
   var err=function(m){return Promise.reject({message:m,code:m})};
   var chk=function(pw,re){
@@ -209,8 +209,10 @@ function makeMock(){
   window.__expireAuth=function(){st.auth=0};
   window.__mock=st;
   return {
-    status:function(){return wait({exists:st.exists,unlocked:st.unlocked,autofillEnabled:false,bioSupported:true,bioReason:'ok',bioEnabled:st.bio,strictFill:st.strict,phrase:st.phrase,revealAuth:st.reveal,lockAfter:st.lockAfter,clipSec:st.clipSec,lastBackup:st.lastBackup,journalLock:st.jlock,autoOn:!!st.autoDir,autoName:st.autoDir,autoLast:st.autoLast,autoErr:'',throttleWait:Math.max(0,Math.ceil((st.until-Date.now())/1000))})},
+    status:function(){return wait({exists:st.exists,unlocked:st.unlocked,autofillEnabled:false,bioSupported:true,bioReason:'ok',bioEnabled:st.bio,strictFill:st.strict,phrase:st.phrase,revealAuth:st.reveal,lockAfter:st.lockAfter,clipSec:st.clipSec,lastBackup:st.lastBackup,journalLock:st.jlock,remindHour:st.rh,remindMin:st.rm,autoOn:!!st.autoDir,autoName:st.autoDir,autoLast:st.autoLast,autoErr:'',throttleWait:Math.max(0,Math.ceil((st.until-Date.now())/1000))})},
     setPrefs:function(o){if('strictFill' in o)st.strict=o.strictFill;if('phrase' in o)st.phrase=o.phrase;if('revealAuth' in o)st.reveal=o.revealAuth;if('lockAfter' in o)st.lockAfter=o.lockAfter;if('clipSec' in o)st.clipSec=o.clipSec;if('journalLock' in o)st.jlock=o.journalLock;return wait({})},
+    setReminder:function(o){st.rh=o.hour;st.rm=o.minute||0;return wait({})},
+    exportJournal:function(){if(!fresh())return err('reauth');if(st.jlock&&Date.now()-st.auth>10000)return err('reauth');if(!st.entries.some(function(x){return x.type==='journal'&&!x.deleted}))return err('empty');window.__exported=(window.__exported||0)+1;return wait({})},
     pickBackupFolder:function(){st.autoDir='Backups/Vault';st.autoLast=Date.now();st.lastBackup=Date.now();return wait({ok:true,name:st.autoDir})},
     clearBackupFolder:function(){st.autoDir='';return wait({})},
     backupNow:function(){st.autoLast=Date.now();return wait({ok:true})},
@@ -295,6 +297,7 @@ var IC={
  pulse:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
  undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/>',
  book:'<path d="M5 4.5h10.5A2.5 2.5 0 0 1 18 7v13H7.5A2.5 2.5 0 0 1 5 17.5z"/><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H18M9 8.5h5"/>',
+ bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',
  sort:'<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3L16 12l4.5 4.5"/>',
@@ -991,7 +994,7 @@ function viewJournal(){
   var streak=journalStreak(js),jq='';
   $app.appendChild(el('<div>'
    +'<div class="top"><div class="hd"><div class="avatar av-note" style="background:linear-gradient(135deg,#b69cff,#6d4bd1)">'+I('book',24)+'</div><div><h1>يومياتي</h1><div class="sub">'+js.length+' يومية'+(streak>1?' <span class="streak">'+I('pulse',14)+streak+' أيام متتالية</span>':'')+'</div></div></div>'
-   +'<div class="row"><button class="sec ib" id="jlock" title="قفل">'+I('lock',21)+'</button></div></div>'
+   +'<div class="row"><button class="sec ib" id="jrem" title="تذكير يومي">'+I('bell',21)+'</button>'+(js.length?'<button class="sec ib" id="jexp" title="تصدير">'+I('up',21)+'</button>':'')+'<button class="sec ib" id="jlock" title="قفل">'+I('lock',21)+'</button></div></div>'
    +(js.length?'<div class="search">'+I('search',19)+'<input id="jq" placeholder="ابحث في العناوين..."></div>':'')
    +'<div id="jlist"></div>'
    +'<button class="fab" id="jadd" title="يومية جديدة">'+I('plus',30)+'</button></div>'));
@@ -1015,6 +1018,20 @@ function viewJournal(){
   draw();
   if($('#jq'))$('#jq').addEventListener('input',function(){jq=this.value;draw()});
   $('#jadd').onclick=function(){viewJournalEdit(null)};
+  $('#jrem').onclick=function(){
+    V.status().then(function(s0){
+      var on=s0.remindHour>=0,tv=on?('0'+s0.remindHour).slice(-2)+':'+('0'+(s0.remindMin||0)).slice(-2):'21:00';
+      var m=el('<div class="modal"><div class="card"><h2>'+I('bell',19)+'تذكير يومي</h2><p>إشعار عام بلا أي محتوى يذكّرك بكتابة يوميتك في الوقت الذي تختاره.</p><input type="time" id="rt" class="ltr" value="'+tv+'"><div class="row" style="margin-top:12px"><button id="rok">'+(on?'تحديث':'تفعيل')+'</button>'+(on?'<button class="sec" id="roff">إيقاف</button>':'')+'<button class="sec" id="cno">إغلاق</button></div></div></div>');
+      document.body.appendChild(m);
+      m.querySelector('#cno').onclick=function(){m.remove()};
+      m.querySelector('#rok').onclick=function(){var v=(m.querySelector('#rt').value||'21:00').split(':');m.remove();V.setReminder({hour:+v[0],minute:+v[1]}).then(function(){toast('تم ضبط التذكير')})};
+      if(m.querySelector('#roff'))m.querySelector('#roff').onclick=function(){m.remove();V.setReminder({hour:-1,minute:0}).then(function(){toast('أُوقف التذكير')})};
+    });
+  };
+  if($('#jexp'))$('#jexp').onclick=function(){
+    if(!confirm('سيُصدَّر ملف نصي غير مشفّر فيه كل نصوص يومياتك. شاركه فقط إلى مكان تثق به. متابعة؟'))return;
+    authed(function(){return V.exportJournal()}).catch(function(x){if(isLocked(x))route();else if(code(x)!=='cancelled')toast('تعذّر التصدير')});
+  };
   $('#jlock').onclick=function(){V.lock().then(function(){entries=[];route()})};
 }
 function renderJournal(e){
